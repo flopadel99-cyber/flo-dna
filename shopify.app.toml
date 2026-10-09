@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "c2a77a4adce387469bf28fee5369f832"
-application_url = "https://example.com"
+application_url = "https://flo-dna-web-production.up.railway.app"
 embedded = true
 name = "flo-dna"
 
@@ -50,7 +50,7 @@ api_version = "2027-01"
   topics = [ "app/scopes_update" ]
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [ "https://flo-dna-web-production.up.railway.app/auth/callback" ]
 
 [build]
 include_config_on_deploy = true
