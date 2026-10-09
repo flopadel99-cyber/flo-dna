@@ -53,5 +53,4 @@ api_version = "2027-01"
 redirect_urls = [ "https://flo-dna-web-production.up.railway.app/auth/callback" ]
 
 [build]
-include_config_on_deploy = true
 automatically_update_urls_on_dev = true
