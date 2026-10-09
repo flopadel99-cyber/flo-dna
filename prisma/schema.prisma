@@ -1,0 +1,396 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model Player {
+  id                String   @id @default(cuid())
+  shopifyCustomerId String?  @unique
+  firstName         String
+  lastName          String
+  email             String
+  phone             String?
+  country           String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  dnaTests       DNATest[]
+  physicalBuilds PhysicalBuild[]
+
+  @@index([email])
+  @@map("flo_players")
+}
+
+model DNATest {
+  id                   String        @id @default(cuid())
+  playerId             String
+  experimentId         String?       @unique
+  cohort               String?
+  questionnaireVersion String
+  status               DNATestStatus @default(IN_PROGRESS)
+  currentRacket        String?
+  submittedAt          DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  player        Player         @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  responses     DNAResponse[]
+  engineRuns    EngineRun[]
+  optimisations Optimisation[]
+
+  @@index([playerId])
+  @@index([cohort])
+  @@index([status])
+  @@map("flo_dna_tests")
+}
+
+model DNAResponse {
+  id            String   @id @default(cuid())
+  dnaTestId     String
+  questionId    String
+  responseValue Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  dnaTest DNATest @relation(fields: [dnaTestId], references: [id], onDelete: Cascade)
+
+  @@unique([dnaTestId, questionId])
+  @@index([dnaTestId])
+  @@index([questionId])
+  @@map("flo_dna_responses")
+}
+
+model EngineRun {
+  id                      String        @id @default(cuid())
+  dnaTestId               String
+  engineVersion           String
+  questionMatrixVersion   String
+  componentDnaVersion     String
+  mouldDnaVersion         String?
+  durabilityModelVersion  String?
+  behaviourRulesVersion   String?
+  alternativeModelVersion String?
+  runType                 EngineRunType @default(ORIGINAL)
+  createdAt               DateTime      @default(now())
+
+  dnaTest         DNATest          @relation(fields: [dnaTestId], references: [id], onDelete: Cascade)
+  playerDNA       PlayerDNA?
+  recommendations Recommendation[]
+
+  @@index([dnaTestId])
+  @@index([engineVersion])
+  @@index([runType])
+  @@map("flo_engine_runs")
+}
+
+model PlayerDNA {
+  id          String @id @default(cuid())
+  engineRunId String @unique
+
+  reboundScore      Float
+  reboundConfidence Float
+
+  faceStiffnessScore      Float
+  faceStiffnessConfidence Float
+
+  foamFirmnessScore      Float
+  foamFirmnessConfidence Float
+
+  forgivenessScore      Float
+  forgivenessConfidence Float
+
+  manoeuvrabilityScore      Float
+  manoeuvrabilityConfidence Float
+
+  stabilityScore      Float
+  stabilityConfidence Float
+
+  powerAssistanceScore      Float
+  powerAssistanceConfidence Float
+
+  controlScore      Float
+  controlConfidence Float
+
+  comfortScore      Float
+  comfortConfidence Float
+
+  spinScore      Float
+  spinConfidence Float
+
+  behaviourFlags       Json?
+  constructionTensions Json?
+  interpretation       String?
+
+  createdAt DateTime @default(now())
+
+  engineRun EngineRun @relation(fields: [engineRunId], references: [id], onDelete: Cascade)
+
+  @@map("flo_player_dna")
+}
+
+model Recommendation {
+  id                 String             @id @default(cuid())
+  engineRunId        String
+  recommendationType RecommendationType
+
+  mould              String?
+  surface            String
+  foam               String
+  internalTechnology String
+  texture            String
+  holes              Int
+  weight             String
+  balance            String?
+  handle             String?
+
+  equipmentMatchScore Float
+  behaviourModifier   Float @default(0)
+  durabilityModifier  Float @default(0)
+  continuityModifier  Float @default(0)
+  finalScore          Float
+  rank                Int
+
+  reasoning      String?
+  scoreBreakdown Json?
+  createdAt      DateTime @default(now())
+
+  engineRun           EngineRun       @relation(fields: [engineRunId], references: [id], onDelete: Cascade)
+  physicalBuilds      PhysicalBuild[]
+  sourceOptimisations Optimisation[]  @relation("SourceRecommendation")
+
+  @@unique([engineRunId, recommendationType])
+  @@index([engineRunId])
+  @@index([recommendationType])
+  @@index([rank])
+  @@map("flo_recommendations")
+}
+
+model PhysicalBuild {
+  id               String      @id @default(cuid())
+  recommendationId String?
+  optimisationId   String?     @unique
+  playerId         String
+  version          String
+  status           BuildStatus @default(PLANNED)
+
+  mould              String?
+  surface            String
+  foam               String
+  internalTechnology String
+  texture            String
+  holes              Int
+
+  targetWeight  Float?
+  actualWeight  Float?
+  targetBalance Float?
+  actualBalance Float?
+  handle        String?
+
+  manufacturedAt DateTime?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  recommendation      Recommendation? @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+  optimisation        Optimisation?   @relation("OptimisedBuild", fields: [optimisationId], references: [id], onDelete: SetNull)
+  player              Player          @relation(fields: [playerId], references: [id], onDelete: Restrict)
+  playTests           PlayTest[]
+  sourceOptimisations Optimisation[]  @relation("SourceBuild")
+
+  @@unique([playerId, version])
+  @@index([recommendationId])
+  @@index([playerId])
+  @@index([version])
+  @@index([status])
+  @@map("flo_physical_builds")
+}
+
+model PlayTest {
+  id      String @id @default(cuid())
+  buildId String
+
+  hoursPlayed Float?
+
+  powerRating           Int?
+  controlRating         Int?
+  spinRating            Int?
+  comfortRating         Int?
+  forgivenessRating     Int?
+  stabilityRating       Int?
+  manoeuvrabilityRating Int?
+  feelRating            Int?
+
+  firmnessFeedback String?
+  weightFeedback   String?
+  balanceFeedback  String?
+
+  whatWorked    String?
+  whatDidnt     String?
+  desiredChange String?
+  overallRating Int?
+
+  submittedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  build        PhysicalBuild @relation(fields: [buildId], references: [id], onDelete: Cascade)
+  optimisation Optimisation?
+
+  @@index([buildId])
+  @@map("flo_play_tests")
+}
+
+model Optimisation {
+  id        String             @id @default(cuid())
+  dnaTestId String
+  mode      OptimisationMode
+  status    OptimisationStatus @default(IN_PROGRESS)
+
+  sourceRecommendationId String?
+  sourceBuildId          String?
+  playTestId             String? @unique
+
+  startingMould              String?
+  startingSurface            String?
+  startingFoam               String?
+  startingInternalTechnology String?
+  startingTexture            String?
+  startingHoles              Int?
+  startingWeight             String?
+  startingBalance            String?
+  startingHandle             String?
+
+  finalMould              String?
+  finalSurface            String?
+  finalFoam               String?
+  finalInternalTechnology String?
+  finalTexture            String?
+  finalHoles              Int?
+  finalWeight             String?
+  finalBalance            String?
+  finalHandle             String?
+
+  reasoning                 String?
+  optimisationEngineVersion String?
+  completedAt               DateTime?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  dnaTest              DNATest         @relation(fields: [dnaTestId], references: [id], onDelete: Cascade)
+  sourceRecommendation Recommendation? @relation("SourceRecommendation", fields: [sourceRecommendationId], references: [id], onDelete: SetNull)
+  sourceBuild          PhysicalBuild?  @relation("SourceBuild", fields: [sourceBuildId], references: [id], onDelete: Restrict)
+  playTest             PlayTest?       @relation(fields: [playTestId], references: [id], onDelete: SetNull)
+  resultingBuild       PhysicalBuild?  @relation("OptimisedBuild")
+
+  @@index([dnaTestId])
+  @@index([sourceRecommendationId])
+  @@index([sourceBuildId])
+  @@index([playTestId])
+  @@index([mode])
+  @@index([status])
+  @@index([optimisationEngineVersion])
+  @@map("flo_optimisations")
+}
+
+model EngineVersion {
+  id                      String              @id @default(cuid())
+  version                 String              @unique
+  questionMatrixVersion   String
+  componentDnaVersion     String
+  mouldDnaVersion         String?
+  durabilityModelVersion  String?
+  behaviourRulesVersion   String?
+  alternativeModelVersion String?
+  status                  EngineVersionStatus @default(DRAFT)
+  notes                   String?
+  createdAt               DateTime            @default(now())
+  activatedAt             DateTime?
+  retiredAt               DateTime?
+
+  @@index([status])
+  @@map("flo_engine_versions")
+}
+
+enum DNATestStatus {
+  IN_PROGRESS
+  COMPLETED
+  V1_RECOMMENDED
+  V1_CONFIRMED
+  V1_MANUFACTURED
+  V1_TESTING
+  OPTIMISATION_STARTED
+  V2_RECOMMENDED
+  V2_MANUFACTURED
+  V2_VALIDATED
+  CANCELLED
+}
+
+enum EngineRunType {
+  ORIGINAL
+  RESEARCH_RERUN
+}
+
+enum RecommendationType {
+  BEST_MATCH
+  MORE_CONTROL
+  MORE_ATTACK
+}
+
+enum OptimisationMode {
+  DNA_GUIDED
+  SCRATCH
+  POST_PLAY
+}
+
+enum OptimisationStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum BuildStatus {
+  PLANNED
+  CONFIRMED
+  IN_PRODUCTION
+  MANUFACTURED
+  TESTING
+  COMPLETED
+  CANCELLED
+}
+
+enum EngineVersionStatus {
+  DRAFT
+  ACTIVE
+  RETIRED
+}
