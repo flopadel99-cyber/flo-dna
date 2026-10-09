@@ -1,0 +1,31 @@
+client_id = "21991f3226758d5c7cc33d30eda03d42"
+name = "FLO DNA Integration"
+application_url = "https://flo-dna-web-production.up.railway.app"
+embedded = true
+
+[webhooks]
+api_version = "2026-10"
+
+[[webhooks.subscriptions]]
+uri = "/webhooks/app/uninstalled"
+topics = [ "app/uninstalled" ]
+
+[[webhooks.subscriptions]]
+uri = "/webhooks/app/scopes_update"
+topics = [ "app/scopes_update" ]
+
+[access_scopes]
+scopes = "write_app_proxy,write_metaobject_definitions,write_metaobjects,write_products"
+optional_scopes = []
+use_legacy_install_flow = false
+
+[auth]
+redirect_urls = [ "https://flo-dna-web-production.up.railway.app/auth/callback" ]
+
+[app_proxy]
+url = "/apps/dna"
+prefix = "apps"
+subpath = "dna"
+
+[build]
+automatically_update_urls_on_dev = false
