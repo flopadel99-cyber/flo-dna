@@ -28,6 +28,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY --from=builder /app/build ./build
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/server.mjs ./server.mjs
 
 EXPOSE 3000
 
