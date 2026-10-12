@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 
@@ -72,10 +73,64 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function DNAAdmin() {
   const { players } = useLoaderData<typeof loader>();
+  const [search, setSearch] = useState("");
+
+  const filteredPlayers = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) {
+      return players;
+    }
+
+    return players.filter((player) => {
+      const fullName =
+        `${player.firstName} ${player.lastName}`.toLowerCase();
+
+      return (
+        player.firstName.toLowerCase().includes(query) ||
+        player.lastName.toLowerCase().includes(query) ||
+        fullName.includes(query) ||
+        player.email.toLowerCase().includes(query)
+      );
+    });
+  }, [players, search]);
 
   return (
     <s-page heading="FLO DNA Admin">
       <s-section heading="Players">
+        <div
+          style={{
+            marginBottom: "16px",
+          }}
+        >
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search player by name or email..."
+            aria-label="Search player by name or email"
+            style={{
+              width: "100%",
+              maxWidth: "520px",
+              padding: "11px 14px",
+              border: "1px solid #c9cccf",
+              borderRadius: "8px",
+              fontSize: "14px",
+              outline: "none",
+            }}
+          />
+
+          <div
+            style={{
+              marginTop: "8px",
+              fontSize: "12px",
+              color: "#6d7175",
+            }}
+          >
+            {filteredPlayers.length} of {players.length} players
+          </div>
+        </div>
+
         <div
           style={{
             overflowX: "auto",
@@ -103,7 +158,7 @@ export default function DNAAdmin() {
             </thead>
 
             <tbody>
-              {players.map((player) => (
+              {filteredPlayers.map((player) => (
                 <tr key={player.id} style={{ borderTop: "1px solid #e3e3e3" }}>
                   <td style={cellStyle}>
                     <s-link href={`/app/dna/${player.id}`}>
@@ -133,7 +188,7 @@ export default function DNAAdmin() {
                 </tr>
               ))}
 
-              {players.length === 0 && (
+              {filteredPlayers.length === 0 && (
                 <tr>
                   <td
                     colSpan={7}
@@ -142,7 +197,7 @@ export default function DNAAdmin() {
                       textAlign: "center",
                     }}
                   >
-                    No DNA players found.
+                    {search.trim() ? "No players match your search." : "No DNA players found."}
                   </td>
                 </tr>
               )}
