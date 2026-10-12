@@ -88,6 +88,29 @@ export default function DNAAdmin() {
     [players],
   );
 
+  const summary = useMemo(() => {
+    const completed = players.filter(
+      (player) => player.responseCount === 48,
+    ).length;
+
+    const partial = players.filter(
+      (player) =>
+        player.responseCount > 0 &&
+        player.responseCount < 48,
+    ).length;
+
+    const notStarted = players.filter(
+      (player) => player.responseCount === 0,
+    ).length;
+
+    return {
+      total: players.length,
+      completed,
+      partial,
+      notStarted,
+    };
+  }, [players]);
+
   const filteredPlayers = useMemo(() => {
     const query = search.trim().toLowerCase();
 
@@ -112,6 +135,53 @@ export default function DNAAdmin() {
 
   return (
     <s-page heading="FLO DNA Admin">
+      <s-section heading="Overview">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(160px, 1fr))",
+            gap: "12px",
+          }}
+        >
+          {[
+            ["Total Players", summary.total],
+            ["Completed Tests", summary.completed],
+            ["Partial Tests", summary.partial],
+            ["Not Started", summary.notStarted],
+          ].map(([label, value]) => (
+            <div
+              key={String(label)}
+              style={{
+                border: "1px solid #e3e3e3",
+                borderRadius: "12px",
+                padding: "18px",
+                background: "white",
+              }}
+            >
+              <div
+                style={{
+                  fontSize: "12px",
+                  color: "#6d7175",
+                  marginBottom: "6px",
+                }}
+              >
+                {label}
+              </div>
+
+              <div
+                style={{
+                  fontSize: "28px",
+                  fontWeight: 700,
+                }}
+              >
+                {value}
+              </div>
+            </div>
+          ))}
+        </div>
+      </s-section>
+
       <s-section heading="Players">
         <div
           style={{
