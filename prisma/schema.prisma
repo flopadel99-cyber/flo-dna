@@ -60,6 +60,7 @@ model DNATest {
   questionnaireVersion String
   status               DNATestStatus @default(IN_PROGRESS)
   currentRacket        String?
+  preferredShapes      MouldShape[]  @default([])
   submittedAt          DateTime?
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
@@ -194,6 +195,31 @@ model Recommendation {
   @@index([recommendationType])
   @@index([rank])
   @@map("flo_recommendations")
+}
+
+model Mould {
+  id    String     @id @default(cuid())
+  code  String     @unique
+  name  String     @unique
+  shape MouldShape
+
+  balancePointMm Float?
+  faceLengthMm   Float?
+  faceWidthMm    Float?
+  gripLengthMm   Float?
+  totalLengthMm  Float?
+
+  measurementStatus MeasurementStatus @default(PARTIAL)
+  active            Boolean           @default(true)
+
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([shape])
+  @@index([measurementStatus])
+  @@index([active])
+  @@map("flo_moulds")
 }
 
 model PhysicalBuild {
@@ -340,6 +366,18 @@ model EngineVersion {
 
   @@index([status])
   @@map("flo_engine_versions")
+}
+
+enum MouldShape {
+  ROUND
+  TEARDROP
+  DIAMOND
+}
+
+enum MeasurementStatus {
+  PARTIAL
+  MEASURED
+  VERIFIED
 }
 
 enum DNATestStatus {
