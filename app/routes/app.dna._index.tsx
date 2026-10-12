@@ -75,6 +75,7 @@ export default function DNAAdmin() {
   const { players } = useLoaderData<typeof loader>();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [completionFilter, setCompletionFilter] = useState("ALL");
 
   const statusOptions = useMemo(
     () =>
@@ -129,9 +130,20 @@ export default function DNAAdmin() {
         statusFilter === "ALL" ||
         player.testStatus === statusFilter;
 
-      return matchesSearch && matchesStatus;
+      const completionState =
+        player.responseCount === 48
+          ? "COMPLETE"
+          : player.responseCount > 0
+            ? "PARTIAL"
+            : "NOT_STARTED";
+
+      const matchesCompletion =
+        completionFilter === "ALL" ||
+        completionState === completionFilter;
+
+      return matchesSearch && matchesStatus && matchesCompletion;
     });
-  }, [players, search, statusFilter]);
+  }, [players, search, statusFilter, completionFilter]);
 
   return (
     <s-page heading="FLO DNA Admin">
@@ -232,6 +244,27 @@ export default function DNAAdmin() {
                   {status.replaceAll("_", " ")}
                 </option>
               ))}
+            </select>
+
+            <select
+              value={completionFilter}
+              onChange={(event) =>
+                setCompletionFilter(event.target.value)
+              }
+              aria-label="Filter by completion"
+              style={{
+                minWidth: "190px",
+                padding: "11px 14px",
+                border: "1px solid #c9cccf",
+                borderRadius: "8px",
+                fontSize: "14px",
+                background: "white",
+              }}
+            >
+              <option value="ALL">All completion states</option>
+              <option value="COMPLETE">Complete</option>
+              <option value="PARTIAL">Partial</option>
+              <option value="NOT_STARTED">Not Started</option>
             </select>
           </div>
 
