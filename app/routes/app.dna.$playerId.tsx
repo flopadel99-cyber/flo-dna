@@ -123,6 +123,36 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
     throw new Response("Player not found", { status: 404 });
   }
 
+  const testHistory = await prisma.dNATest.findMany({
+    where: {
+      playerId: player.id,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    select: {
+      id: true,
+      status: true,
+      questionnaireVersion: true,
+      submittedAt: true,
+      createdAt: true,
+      _count: {
+        select: {
+          responses: true,
+        },
+      },
+      engineRuns: {
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 1,
+        select: {
+          engineVersion: true,
+        },
+      },
+    },
+  });
+
   const test = player.dnaTests[0] ?? null;
   const engineRun = test?.engineRuns[0] ?? null;
 
@@ -174,6 +204,16 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 
     answers,
 
+    testHistory: testHistory.map((historyTest) => ({
+      id: historyTest.id,
+      status: historyTest.status,
+      questionnaireVersion: historyTest.questionnaireVersion,
+      responseCount: historyTest._count.responses,
+      engineVersion: historyTest.engineRuns[0]?.engineVersion ?? null,
+      submittedAt: historyTest.submittedAt?.toISOString() ?? null,
+      createdAt: historyTest.createdAt.toISOString(),
+    })),
+
     engineRun: engineRun
       ? {
           engineVersion: engineRun.engineVersion,
@@ -190,7 +230,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
 };
 
 export default function PlayerDNAProfile() {
-  const { player, test, answers, engineRun } =
+  const { player, test, answers, engineRun, testHistory } =
     useLoaderData<typeof loader>();
 
   return (
@@ -377,6 +417,79 @@ export default function PlayerDNAProfile() {
           </div>
         </s-section>
       )}
+      <s-section heading="Test History">
+        <div
+          style={{
+            border: "1px solid #e3e3e3",
+            borderRadius: "12px",
+            overflow: "hidden",
+          }}
+        >
+          {testHistory.map((historyTest, index) => (
+            <div
+              key={historyTest.id}
+              style={{
+                padding: "16px",
+                borderTop:
+                  index === 0 ? "none" : "1px solid #e3e3e3",
+                display: "grid",
+                gridTemplateColumns:
+                  "minmax(160px, 1.5fr) repeat(4, minmax(110px, 1fr))",
+                gap: "16px",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 700 }}>
+                  {index === 0 ? "Latest DNA Test" : `DNA Test ${testHistory.length - index}`}
+                </div>
+                <div
+                  style={{
+                    fontSize: "12px",
+                    color: "#6d7175",
+                    marginTop: "4px",
+                  }}
+                >
+                  {historyTest.submittedAt
+                    ? new Date(historyTest.submittedAt).toLocaleString()
+                    : new Date(historyTest.createdAt).toLocaleString()}
+                </div>
+              </div>
+
+              <Info
+                label="Status"
+                value={historyTest.status.replaceAll("_", " ")}
+              />
+
+              <Info
+                label="Answers"
+                value={`${historyTest.responseCount} / 48`}
+              />
+
+              <Info
+                label="Questionnaire"
+                value={historyTest.questionnaireVersion}
+              />
+
+              <Info
+                label="Engine"
+                value={
+                  historyTest.engineVersion
+                    ? `v${historyTest.engineVersion}`
+                    : "—"
+                }
+              />
+            </div>
+          ))}
+
+          {testHistory.length === 0 && (
+            <div style={{ padding: "20px" }}>
+              No DNA test history found.
+            </div>
+          )}
+        </div>
+      </s-section>
+
       <s-section heading="Questionnaire Answers">
         <div
           style={{
