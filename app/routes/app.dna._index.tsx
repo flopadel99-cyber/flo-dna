@@ -83,7 +83,7 @@ export default function DNAAdmin() {
         new Set(
           players
             .map((player) => player.testStatus)
-            .filter((status): status is string => Boolean(status)),
+            .filter((status) => status !== null),
         ),
       ).sort(),
     [players],

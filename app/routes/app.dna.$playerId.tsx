@@ -37,7 +37,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
           id: true,
           questionnaireVersion: true,
           status: true,
-          currentRacket: true,
+          preferredShapes: true,
           submittedAt: true,
           createdAt: true,
 
@@ -196,7 +196,7 @@ export const loader = async ({ request, params }: LoaderFunctionArgs) => {
           id: test.id,
           questionnaireVersion: test.questionnaireVersion,
           status: test.status,
-          currentRacket: test.currentRacket,
+          preferredShapes: test.preferredShapes,
           submittedAt: test.submittedAt?.toISOString() ?? null,
           createdAt: test.createdAt.toISOString(),
         }
@@ -236,8 +236,9 @@ export default function PlayerDNAProfile() {
   return (
     <s-page
       heading={`${player.firstName} ${player.lastName}`}
-      backAction="/app/dna"
     >
+      <s-link href="/app/dna">← Back to DNA Admin</s-link>
+
       <s-section heading="Player">
         <div style={gridStyle}>
           <Info label="Email" value={player.email} />
@@ -267,8 +268,18 @@ export default function PlayerDNAProfile() {
               }
             />
             <Info
-              label="Current Racket"
-              value={test.currentRacket || "—"}
+              label="Preferred Shape"
+              value={
+                test.preferredShapes.length > 0
+                  ? test.preferredShapes
+                      .map((shape) =>
+                        shape === "TEARDROP"
+                          ? "Teardrop"
+                          : shape.charAt(0) + shape.slice(1).toLowerCase(),
+                      )
+                      .join(", ")
+                  : "No Preference"
+              }
             />
             <Info
               label="Answers"

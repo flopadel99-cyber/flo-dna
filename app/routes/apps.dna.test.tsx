@@ -71,7 +71,7 @@ export default function FloDnaTest() {
     lastName: "",
     email: "",
     country: "",
-    currentRacket: "",
+    preferredShapes: [] as Array<"ROUND" | "TEARDROP" | "DIAMOND">,
     shop: shopifyContext.shop,
     shopifyCustomerId: shopifyContext.loggedInCustomerId,
   });
@@ -141,7 +141,7 @@ export default function FloDnaTest() {
         lastName: playerSetup.lastName,
         email: playerSetup.email,
         country: playerSetup.country,
-        currentRacket: playerSetup.currentRacket,
+        preferredShapes: playerSetup.preferredShapes,
         responses,
       });
 
@@ -2838,6 +2838,47 @@ export default function FloDnaTest() {
             background: #0e0e0e;
           }
 
+          .flo-dna-setup__shape-options {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+          }
+
+          .flo-dna-setup__shape-option {
+            min-height: 58px;
+            padding: 0 14px;
+
+            border: 1px solid var(--dna-border);
+            border-radius: 0;
+
+            background: var(--dna-panel);
+            color: var(--dna-muted);
+
+            cursor: pointer;
+
+            font: inherit;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+
+            transition:
+              border-color 160ms ease,
+              background-color 160ms ease,
+              color 160ms ease;
+          }
+
+          .flo-dna-setup__shape-option:hover {
+            border-color: #555;
+            color: var(--dna-text);
+          }
+
+          .flo-dna-setup__shape-option--selected {
+            border-color: var(--dna-orange);
+            background: rgba(255, 140, 0, 0.08);
+            color: var(--dna-orange);
+          }
+
           .flo-dna-setup__footer {
             display: flex;
             justify-content: space-between;
@@ -3008,24 +3049,64 @@ export default function FloDnaTest() {
                   />
                 </label>
 
-                <label className="flo-dna-setup__field flo-dna-setup__field--wide">
+                <div className="flo-dna-setup__field flo-dna-setup__field--wide">
                   <span className="flo-dna-setup__field-label">
-                    Current racket · Optional
+                    Preferred Shape
                   </span>
 
-                  <input
-                    className="flo-dna-setup__input"
-                    type="text"
-                    value={playerSetup.currentRacket}
-                    onChange={(event) =>
-                      setPlayerSetup((previous) => ({
-                        ...previous,
-                        currentRacket: event.target.value,
-                      }))
-                    }
-                    placeholder="Brand and model"
-                  />
-                </label>
+                  <div className="flo-dna-setup__shape-options">
+                    {[
+                      ["ROUND", "Round"],
+                      ["TEARDROP", "Teardrop"],
+                      ["DIAMOND", "Diamond"],
+                    ].map(([value, label]) => {
+                      const shape = value as "ROUND" | "TEARDROP" | "DIAMOND";
+                      const selected =
+                        playerSetup.preferredShapes.includes(shape);
+
+                      return (
+                        <button
+                          key={shape}
+                          type="button"
+                          className={`flo-dna-setup__shape-option${
+                            selected
+                              ? " flo-dna-setup__shape-option--selected"
+                              : ""
+                          }`}
+                          onClick={() =>
+                            setPlayerSetup((previous) => ({
+                              ...previous,
+                              preferredShapes: selected
+                                ? previous.preferredShapes.filter(
+                                    (item) => item !== shape,
+                                  )
+                                : [...previous.preferredShapes, shape],
+                            }))
+                          }
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      className={`flo-dna-setup__shape-option${
+                        playerSetup.preferredShapes.length === 0
+                          ? " flo-dna-setup__shape-option--selected"
+                          : ""
+                      }`}
+                      onClick={() =>
+                        setPlayerSetup((previous) => ({
+                          ...previous,
+                          preferredShapes: [],
+                        }))
+                      }
+                    >
+                      No Preference
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <footer className="flo-dna-setup__footer">

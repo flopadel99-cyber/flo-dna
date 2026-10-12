@@ -1,3 +1,4 @@
+import type { MouldShape } from "@prisma/client";
 import type { ActionFunctionArgs } from "react-router";
 
 import prisma from "../db.server";
@@ -15,7 +16,7 @@ type DnaSubmissionPayload = {
   lastName?: unknown;
   email?: unknown;
   country?: unknown;
-  currentRacket?: unknown;
+  preferredShapes?: unknown;
   responses?: unknown;
 };
 
@@ -25,6 +26,12 @@ const VALID_RESPONSE_VALUES = new Set<ResponseValue>([
   0,
   1,
   2,
+]);
+
+const VALID_MOULD_SHAPES = new Set<MouldShape>([
+  "ROUND",
+  "TEARDROP",
+  "DIAMOND",
 ]);
 
 export async function action({
@@ -80,10 +87,30 @@ export async function action({
       ? payload.country.trim()
       : "";
 
-  const currentRacket =
-    typeof payload.currentRacket === "string"
-      ? payload.currentRacket.trim()
-      : "";
+  let preferredShapes: MouldShape[] = [];
+
+  if (payload.preferredShapes !== undefined) {
+    if (
+      !Array.isArray(payload.preferredShapes) ||
+      payload.preferredShapes.some(
+        (shape) =>
+          typeof shape !== "string" ||
+          !VALID_MOULD_SHAPES.has(shape as MouldShape),
+      )
+    ) {
+      return Response.json(
+        {
+          ok: false,
+          error: "Invalid preferred shape selection.",
+        },
+        { status: 400 },
+      );
+    }
+
+    preferredShapes = [
+      ...new Set(payload.preferredShapes as MouldShape[]),
+    ];
+  }
 
   if (
     !firstName ||
@@ -223,7 +250,7 @@ export async function action({
             questionnaireVersion:
               ENGINE_VERSIONS.questionnaire,
             status: "IN_PROGRESS",
-            currentRacket: currentRacket || null,
+            preferredShapes,
           },
         });
 
