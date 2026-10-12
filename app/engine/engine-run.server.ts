@@ -6,6 +6,7 @@ import { generateStructuredRecommendations } from "./alternatives";
 import { ensureCurrentEngineVersion } from "./engine-version.server";
 import { calculatePlayerDna } from "./player-dna";
 import { findClosestRetailRacket } from "./retail-matcher";
+import type { RetailRacketShape } from "./retail-catalogue";
 import type { DnaResponse } from "./types";
 import { ENGINE_VERSIONS } from "./versions";
 
@@ -33,6 +34,7 @@ export async function executeDnaEngineRun({
       },
       select: {
         id: true,
+        preferredShapes: true,
       },
     });
 
@@ -199,6 +201,19 @@ export async function executeDnaEngineRun({
     const bestBuild =
       bestRecommendation.build.components;
 
+    const preferredRetailShapes: RetailRacketShape[] =
+      dnaTest.preferredShapes.map((shape) => {
+        if (shape === "ROUND") {
+          return "Round";
+        }
+
+        if (shape === "TEARDROP") {
+          return "Teardrop";
+        }
+
+        return "Diamond";
+      });
+
     const retailMatch =
       findClosestRetailRacket({
         surface: bestBuild.face,
@@ -208,7 +223,7 @@ export async function executeDnaEngineRun({
         texture: bestBuild.texture,
         holes: bestBuild.holes,
         weight: bestBuild.weight,
-      });
+      }, preferredRetailShapes);
 
     return {
       ...persistedRun,

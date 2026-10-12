@@ -5,6 +5,7 @@ import {
 
 import {
   FLO_RETAIL_RACKETS,
+  type RetailRacketShape,
   type RetailRacketSpec,
 } from "./retail-catalogue";
 
@@ -259,6 +260,7 @@ export function scoreRetailRacket(
 
 export function rankRetailRackets(
   target: RetailMatchTarget,
+  preferredShapes: readonly RetailRacketShape[] = [],
 ): RetailRacketMatch[] {
   return FLO_RETAIL_RACKETS
     .map((racket) =>
@@ -302,6 +304,22 @@ export function rankRetailRackets(
         );
       }
 
+      if (preferredShapes.length > 0) {
+        const aPreferred =
+          preferredShapes.includes(
+            a.racket.shape,
+          );
+
+        const bPreferred =
+          preferredShapes.includes(
+            b.racket.shape,
+          );
+
+        if (aPreferred !== bPreferred) {
+          return bPreferred ? 1 : -1;
+        }
+      }
+
       return a.racket.name.localeCompare(
         b.racket.name,
       );
@@ -310,9 +328,13 @@ export function rankRetailRackets(
 
 export function findClosestRetailRacket(
   target: RetailMatchTarget,
+  preferredShapes: readonly RetailRacketShape[] = [],
 ): RetailRacketMatch | null {
   return (
-    rankRetailRackets(target)[0] ??
+    rankRetailRackets(
+      target,
+      preferredShapes,
+    )[0] ??
     null
   );
 }

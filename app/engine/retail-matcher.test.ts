@@ -69,6 +69,53 @@ describe("FLO retail matcher", () => {
     );
   });
 
+  it("uses preferred shape only to break an otherwise equal construction match", () => {
+    const diamondMatch =
+      findClosestRetailRacket(
+        TARGET,
+        ["Diamond"],
+      );
+
+    const roundMatch =
+      findClosestRetailRacket(
+        TARGET,
+        ["Round"],
+      );
+
+    expect(
+      diamondMatch?.racket.name,
+    ).toBe("Pulse Focus");
+
+    expect(
+      roundMatch?.racket.name,
+    ).toBe("Pulse Echo");
+
+    expect(
+      diamondMatch?.similarityScore,
+    ).toBe(100);
+
+    expect(
+      roundMatch?.similarityScore,
+    ).toBe(100);
+  });
+
+  it("preserves normal construction ranking when there is no shape preference", () => {
+    const withoutPreference =
+      findClosestRetailRacket(TARGET);
+
+    const withEmptyPreference =
+      findClosestRetailRacket(
+        TARGET,
+        [],
+      );
+
+    expect(
+      withEmptyPreference?.racket.id,
+    ).toBe(
+      withoutPreference?.racket.id,
+    );
+  });
+
   it("recognises the confirmed Pulse Focus and Pulse Echo component fit", () => {
     const matches =
       rankRetailRackets(TARGET);
