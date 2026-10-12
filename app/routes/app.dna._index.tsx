@@ -74,26 +74,41 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 export default function DNAAdmin() {
   const { players } = useLoaderData<typeof loader>();
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const statusOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          players
+            .map((player) => player.testStatus)
+            .filter((status): status is string => Boolean(status)),
+        ),
+      ).sort(),
+    [players],
+  );
 
   const filteredPlayers = useMemo(() => {
     const query = search.trim().toLowerCase();
-
-    if (!query) {
-      return players;
-    }
 
     return players.filter((player) => {
       const fullName =
         `${player.firstName} ${player.lastName}`.toLowerCase();
 
-      return (
+      const matchesSearch =
+        !query ||
         player.firstName.toLowerCase().includes(query) ||
         player.lastName.toLowerCase().includes(query) ||
         fullName.includes(query) ||
-        player.email.toLowerCase().includes(query)
-      );
+        player.email.toLowerCase().includes(query);
+
+      const matchesStatus =
+        statusFilter === "ALL" ||
+        player.testStatus === statusFilter;
+
+      return matchesSearch && matchesStatus;
     });
-  }, [players, search]);
+  }, [players, search, statusFilter]);
 
   return (
     <s-page heading="FLO DNA Admin">
@@ -103,22 +118,52 @@ export default function DNAAdmin() {
             marginBottom: "16px",
           }}
         >
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search player by name or email..."
-            aria-label="Search player by name or email"
+          <div
             style={{
-              width: "100%",
-              maxWidth: "520px",
-              padding: "11px 14px",
-              border: "1px solid #c9cccf",
-              borderRadius: "8px",
-              fontSize: "14px",
-              outline: "none",
+              display: "flex",
+              gap: "12px",
+              flexWrap: "wrap",
             }}
-          />
+          >
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search player by name or email..."
+              aria-label="Search player by name or email"
+              style={{
+                flex: "1 1 320px",
+                maxWidth: "520px",
+                padding: "11px 14px",
+                border: "1px solid #c9cccf",
+                borderRadius: "8px",
+                fontSize: "14px",
+                outline: "none",
+              }}
+            />
+
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              aria-label="Filter by DNA test status"
+              style={{
+                minWidth: "190px",
+                padding: "11px 14px",
+                border: "1px solid #c9cccf",
+                borderRadius: "8px",
+                fontSize: "14px",
+                background: "white",
+              }}
+            >
+              <option value="ALL">All statuses</option>
+
+              {statusOptions.map((status) => (
+                <option key={status} value={status}>
+                  {status.replaceAll("_", " ")}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div
             style={{
@@ -127,7 +172,7 @@ export default function DNAAdmin() {
               color: "#6d7175",
             }}
           >
-            {filteredPlayers.length} of {players.length} players
+            Showing {filteredPlayers.length} of {players.length} players
           </div>
         </div>
 
@@ -176,9 +221,46 @@ export default function DNAAdmin() {
                       : "Not submitted"}
                   </td>
 
-                  <td style={cellStyle}>{player.testStatus || "No test"}</td>
+                  <td style={cellStyle}>
+                    <span
+                      style={{
+                        display: "inline-block",
+                        padding: "5px 9px",
+                        borderRadius: "999px",
+                        background:
+                          player.testStatus === "COMPLETED"
+                            ? "#e3f1df"
+                            : player.testStatus
+                              ? "#f4f4f4"
+                              : "#fff1f0",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {player.testStatus
+                        ? player.testStatus.replaceAll("_", " ")
+                        : "NO TEST"}
+                    </span>
+                  </td>
 
-                  <td style={cellStyle}>{player.responseCount}</td>
+                  <td style={cellStyle}>
+                    <div style={{ fontWeight: 600 }}>
+                      {player.responseCount} / 48
+                    </div>
+                    <div
+                      style={{
+                        marginTop: "3px",
+                        fontSize: "11px",
+                        color: "#6d7175",
+                      }}
+                    >
+                      {player.responseCount === 48
+                        ? "Complete"
+                        : player.responseCount > 0
+                          ? "Partial"
+                          : "Not started"}
+                    </div>
+                  </td>
 
                   <td style={cellStyle}>
                     {player.engineVersion
