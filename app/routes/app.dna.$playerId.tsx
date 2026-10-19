@@ -234,10 +234,84 @@ export default function PlayerDNAProfile() {
     useLoaderData<typeof loader>();
 
   return (
-    <s-page
-      heading={`${player.firstName} ${player.lastName}`}
-    >
-      <s-link href="/app/dna">← Back to DNA Admin</s-link>
+    <>
+      <style>{`
+        .dna-print-report {
+          display: none;
+        }
+
+        .dna-print-action {
+          margin: 14px 0 4px;
+        }
+
+        .dna-print-button {
+          border: 1px solid #111;
+          background: #111;
+          color: #fff;
+          padding: 10px 16px;
+          font: inherit;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        @media print {
+          @page {
+            size: A4;
+            margin: 12mm;
+          }
+
+          body * {
+            visibility: hidden !important;
+          }
+
+          .dna-print-report,
+          .dna-print-report * {
+            visibility: visible !important;
+          }
+
+          .dna-print-report {
+            display: block !important;
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            color: #111;
+            background: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            line-height: 1.35;
+          }
+
+          .dna-print-section {
+            break-inside: avoid;
+            margin-top: 18px;
+          }
+
+          .dna-print-recommendation {
+            break-inside: avoid;
+          }
+
+          .dna-print-answers tr {
+            break-inside: avoid;
+          }
+        }
+      `}</style>
+
+      <s-page
+        heading={`${player.firstName} ${player.lastName}`}
+      >
+        <s-link href="/app/dna">← Back to DNA Admin</s-link>
+
+        <div className="dna-print-action">
+          <button
+            type="button"
+            className="dna-print-button"
+            onClick={() => window.print()}
+          >
+            Print / Save PDF
+          </button>
+        </div>
 
       <s-section heading="Player">
         <div style={gridStyle}>
@@ -576,9 +650,299 @@ export default function PlayerDNAProfile() {
           ))}
         </div>
       </s-section>
-    </s-page>
+      </s-page>
+
+      <div className="dna-print-report">
+        <div
+          style={{
+            borderBottom: "2px solid #111",
+            paddingBottom: "12px",
+            marginBottom: "18px",
+          }}
+        >
+          <div
+            style={{
+              fontSize: "22pt",
+              fontWeight: 800,
+              letterSpacing: "0.04em",
+            }}
+          >
+            FLO DNA TEST REPORT
+          </div>
+
+          <div style={{ marginTop: "4px", color: "#555" }}>
+            Internal analysis report
+          </div>
+        </div>
+
+        <section className="dna-print-section">
+          <h2 style={printHeadingStyle}>Player & Test</h2>
+
+          <table style={printTableStyle}>
+            <tbody>
+              <PrintRow
+                label="Player"
+                value={`${player.firstName} ${player.lastName}`}
+              />
+              <PrintRow label="Email" value={player.email} />
+              <PrintRow label="Country" value={player.country || "—"} />
+              <PrintRow
+                label="Submitted"
+                value={
+                  test?.submittedAt
+                    ? new Date(test.submittedAt).toLocaleString()
+                    : "Not submitted"
+                }
+              />
+              <PrintRow
+                label="Status"
+                value={test?.status?.replaceAll("_", " ") || "—"}
+              />
+              <PrintRow
+                label="Questionnaire"
+                value={test?.questionnaireVersion || "—"}
+              />
+              <PrintRow
+                label="Preferred Shape"
+                value={
+                  test
+                    ? test.preferredShapes.length > 0
+                      ? test.preferredShapes
+                          .map((shape) =>
+                            shape === "TEARDROP"
+                              ? "Teardrop"
+                              : shape.charAt(0) +
+                                shape.slice(1).toLowerCase(),
+                          )
+                          .join(", ")
+                      : "No Preference"
+                    : "—"
+                }
+              />
+              <PrintRow
+                label="Engine"
+                value={
+                  engineRun
+                    ? `v${engineRun.engineVersion}`
+                    : "—"
+                }
+              />
+            </tbody>
+          </table>
+        </section>
+
+        {engineRun?.playerDNA && (
+          <section className="dna-print-section">
+            <h2 style={printHeadingStyle}>Player DNA</h2>
+
+            <table style={printTableStyle}>
+              <thead>
+                <tr>
+                  <th style={printThStyle}>Dimension</th>
+                  <th style={printThStyle}>Score</th>
+                  <th style={printThStyle}>Confidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ["Rebound", engineRun.playerDNA.reboundScore, engineRun.playerDNA.reboundConfidence],
+                  ["Face Stiffness", engineRun.playerDNA.faceStiffnessScore, engineRun.playerDNA.faceStiffnessConfidence],
+                  ["Foam Firmness", engineRun.playerDNA.foamFirmnessScore, engineRun.playerDNA.foamFirmnessConfidence],
+                  ["Forgiveness", engineRun.playerDNA.forgivenessScore, engineRun.playerDNA.forgivenessConfidence],
+                  ["Manoeuvrability", engineRun.playerDNA.manoeuvrabilityScore, engineRun.playerDNA.manoeuvrabilityConfidence],
+                  ["Stability", engineRun.playerDNA.stabilityScore, engineRun.playerDNA.stabilityConfidence],
+                  ["Power Assistance", engineRun.playerDNA.powerAssistanceScore, engineRun.playerDNA.powerAssistanceConfidence],
+                  ["Control", engineRun.playerDNA.controlScore, engineRun.playerDNA.controlConfidence],
+                  ["Comfort", engineRun.playerDNA.comfortScore, engineRun.playerDNA.comfortConfidence],
+                  ["Spin", engineRun.playerDNA.spinScore, engineRun.playerDNA.spinConfidence],
+                ].map(([label, score, confidence]) => (
+                  <tr key={String(label)}>
+                    <td style={printTdStyle}>{label}</td>
+                    <td style={printTdStyle}>
+                      {Number(score).toFixed(2)}
+                    </td>
+                    <td style={printTdStyle}>
+                      {Number(confidence).toFixed(1)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        {engineRun && engineRun.recommendations.length > 0 && (
+          <section className="dna-print-section">
+            <h2 style={printHeadingStyle}>Recommendations</h2>
+
+            {engineRun.recommendations.map((recommendation) => (
+              <div
+                key={recommendation.id}
+                className="dna-print-recommendation"
+                style={{
+                  border: "1px solid #bbb",
+                  padding: "10px",
+                  marginBottom: "10px",
+                }}
+              >
+                <div
+                  style={{
+                    fontWeight: 800,
+                    marginBottom: "8px",
+                  }}
+                >
+                  #{recommendation.rank}{" "}
+                  {recommendation.recommendationType.replaceAll("_", " ")}
+                </div>
+
+                <table style={printTableStyle}>
+                  <tbody>
+                    <PrintRow label="Mould" value={recommendation.mould || "—"} />
+                    <PrintRow label="Surface" value={recommendation.surface} />
+                    <PrintRow label="Foam" value={recommendation.foam} />
+                    <PrintRow
+                      label="Internal Technology"
+                      value={recommendation.internalTechnology}
+                    />
+                    <PrintRow label="Texture" value={recommendation.texture} />
+                    <PrintRow
+                      label="Holes"
+                      value={String(recommendation.holes)}
+                    />
+                    <PrintRow label="Weight" value={recommendation.weight} />
+                    <PrintRow
+                      label="Balance"
+                      value={recommendation.balance || "—"}
+                    />
+                    <PrintRow
+                      label="Handle"
+                      value={recommendation.handle || "—"}
+                    />
+                    <PrintRow
+                      label="Equipment Match"
+                      value={recommendation.equipmentMatchScore.toFixed(2)}
+                    />
+                    <PrintRow
+                      label="Final Score"
+                      value={recommendation.finalScore.toFixed(2)}
+                    />
+                  </tbody>
+                </table>
+
+                {recommendation.reasoning && (
+                  <div style={{ marginTop: "8px" }}>
+                    <strong>Reasoning:</strong>{" "}
+                    {recommendation.reasoning}
+                  </div>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
+
+        <section className="dna-print-section">
+          <h2 style={printHeadingStyle}>Questionnaire Answers</h2>
+
+          <table
+            className="dna-print-answers"
+            style={printTableStyle}
+          >
+            <thead>
+              <tr>
+                <th style={printThStyle}>#</th>
+                <th style={printThStyle}>Section</th>
+                <th style={printThStyle}>Statement</th>
+                <th style={printThStyle}>Answer</th>
+                <th style={printThStyle}>Value</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {answers.map((answer) => (
+                <tr key={answer.id}>
+                  <td style={printTdStyle}>{answer.id}</td>
+                  <td style={printTdStyle}>{answer.section}</td>
+                  <td style={printTdStyle}>{answer.statement}</td>
+                  <td style={printTdStyle}>{answer.label}</td>
+                  <td style={printTdStyle}>
+                    {answer.value === null
+                      ? "—"
+                      : answer.value > 0
+                        ? `+${answer.value}`
+                        : String(answer.value)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <div
+          style={{
+            borderTop: "1px solid #aaa",
+            marginTop: "20px",
+            paddingTop: "8px",
+            fontSize: "8pt",
+            color: "#666",
+          }}
+        >
+          FLO DNA · Questionnaire {test?.questionnaireVersion || "—"} ·
+          Engine {engineRun ? ` ${engineRun.engineVersion}` : " —"}
+        </div>
+      </div>
+    </>
   );
 }
+
+function PrintRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null;
+}) {
+  return (
+    <tr>
+      <td
+        style={{
+          ...printTdStyle,
+          width: "32%",
+          fontWeight: 700,
+        }}
+      >
+        {label}
+      </td>
+      <td style={printTdStyle}>{value || "—"}</td>
+    </tr>
+  );
+}
+
+const printHeadingStyle = {
+  margin: "0 0 8px",
+  fontSize: "13pt",
+  fontWeight: 800,
+  borderBottom: "1px solid #111",
+  paddingBottom: "4px",
+};
+
+const printTableStyle = {
+  width: "100%",
+  borderCollapse: "collapse" as const,
+};
+
+const printThStyle = {
+  border: "1px solid #aaa",
+  padding: "5px",
+  textAlign: "left" as const,
+  fontSize: "8pt",
+  background: "#eee",
+};
+
+const printTdStyle = {
+  border: "1px solid #bbb",
+  padding: "5px",
+  verticalAlign: "top" as const,
+};
 
 function Info({
   label,
