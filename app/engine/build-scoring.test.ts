@@ -68,7 +68,7 @@ describe("FLO DNA build scoring", () => {
       internal: "Standard",
       texture: "Smooth",
       holes: "1",
-      weight: "360–362 g",
+      weight: "345–355 g",
     });
 
     const score = calculateBuildScore(

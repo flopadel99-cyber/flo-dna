@@ -20,6 +20,16 @@ export default function FloDnaTest() {
   const [submissionError, setSubmissionError] =
     useState<string | null>(null);
 
+  const [
+    startingConfiguratorId,
+    setStartingConfiguratorId,
+  ] = useState<string | null>(null);
+
+  const [
+    configuratorError,
+    setConfiguratorError,
+  ] = useState<string | null>(null);
+
   const [submissionResult, setSubmissionResult] =
     useState<{
       dnaTestId: string;
@@ -47,6 +57,7 @@ export default function FloDnaTest() {
         spinConfidence: number;
       };
       recommendations: Array<{
+        id: string;
         recommendationType: string;
         surface: string | null;
         foam: string | null;
@@ -211,7 +222,8 @@ export default function FloDnaTest() {
           spinConfidence: number;
         };
         recommendations?: Array<{
-          recommendationType: string;
+          id: string;
+        recommendationType: string;
           surface: string | null;
           foam: string | null;
           internalTechnology: string | null;
@@ -257,6 +269,96 @@ export default function FloDnaTest() {
         error instanceof Error
           ? error.message
           : "We could not complete your FLO DNA analysis.",
+      );
+    }
+  }
+
+  async function startConfigurator(
+    recommendationId: string,
+  ) {
+    if (!submissionResult || startingConfiguratorId) {
+      return;
+    }
+
+    setStartingConfiguratorId(recommendationId);
+    setConfiguratorError(null);
+
+    try {
+      const createUrl = new URL(
+        "/apps/dna/configurator/create/",
+        window.location.origin,
+      );
+
+      const proxyParams = new URLSearchParams(
+        window.location.search,
+      );
+
+      proxyParams.forEach((value, key) => {
+        createUrl.searchParams.set(key, value);
+      });
+
+      const body = new URLSearchParams({
+        dnaTestId: submissionResult.dnaTestId,
+        recommendationId,
+      });
+
+      const response = await fetch(
+        createUrl.toString(),
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/x-www-form-urlencoded",
+          },
+          credentials: "same-origin",
+          body,
+        },
+      );
+
+      const result = JSON.parse(
+        await response.text(),
+      ) as {
+        ok?: boolean;
+        error?: string;
+        build?: {
+          id: string;
+          buildCode: string;
+        };
+      };
+
+      if (
+        !response.ok ||
+        result.ok !== true ||
+        !result.build?.id
+      ) {
+        throw new Error(
+          result.error ||
+            "We could not start your FLO build.",
+        );
+      }
+
+      const configuratorUrl = new URL(
+        `/apps/dna/configurator/${result.build.id}`,
+        window.location.origin,
+      );
+
+      proxyParams.forEach((value, key) => {
+        configuratorUrl.searchParams.set(
+          key,
+          value,
+        );
+      });
+
+      window.location.assign(
+        configuratorUrl.toString(),
+      );
+    } catch (error) {
+      setStartingConfiguratorId(null);
+
+      setConfiguratorError(
+        error instanceof Error
+          ? error.message
+          : "We could not start your FLO build.",
       );
     }
   }
@@ -2413,7 +2515,34 @@ export default function FloDnaTest() {
                     </div>
                   ))}
                 </div>
+
+                <div className="flo-dna-results__build-action">
+                  <button
+                    type="button"
+                    className="flo-dna-results__build-button"
+                    disabled={Boolean(startingConfiguratorId)}
+                    onClick={() =>
+                      void startConfigurator(bestMatch.id)
+                    }
+                  >
+                    <span>
+                      {startingConfiguratorId === bestMatch.id
+                        ? "Preparing Your Build"
+                        : "Build My Racket"}
+                    </span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
               </section>
+            )}
+
+            {configuratorError && (
+              <p
+                className="flo-dna-results__configurator-error"
+                role="alert"
+              >
+                {configuratorError}
+              </p>
             )}
 
             <section className="flo-dna-results__alternatives">
@@ -2508,6 +2637,27 @@ export default function FloDnaTest() {
                             as your Best Match.
                           </p>
                         )}
+
+                        <div className="flo-dna-results__build-action">
+                          <button
+                            type="button"
+                            className="flo-dna-results__build-button flo-dna-results__build-button--secondary"
+                            disabled={Boolean(startingConfiguratorId)}
+                            onClick={() =>
+                              void startConfigurator(
+                                recommendation.id,
+                              )
+                            }
+                          >
+                            <span>
+                              {startingConfiguratorId ===
+                              recommendation.id
+                                ? "Preparing Your Build"
+                                : "Build This Racket"}
+                            </span>
+                            <span aria-hidden="true">→</span>
+                          </button>
+                        </div>
                       </article>
                     );
                   },

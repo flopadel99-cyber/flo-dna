@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { generateBuildUniverse } from "./build-universe";
 
 describe("FLO DNA build universe", () => {
-  it("generates exactly 8,400 unique builds", () => {
+  it("generates exactly 5,040 unique builds", () => {
     const builds = generateBuildUniverse();
 
-    expect(builds).toHaveLength(8400);
+    expect(builds).toHaveLength(5040);
 
     expect(new Set(builds.map((build) => build.buildId)).size)
-      .toBe(8400);
+      .toBe(5040);
 
     expect(
       new Set(
@@ -24,7 +24,7 @@ describe("FLO DNA build universe", () => {
           ].join("|"),
         ),
       ).size,
-    ).toBe(8400);
+    ).toBe(5040);
   });
 
   it("starts with the verified B0001 build", () => {
@@ -38,13 +38,13 @@ describe("FLO DNA build universe", () => {
       internal: "Standard",
       texture: "Smooth",
       holes: "1",
-      weight: "360–362 g",
+      weight: "345–355 g",
     });
   });
 
-  it("ends at B8400", () => {
+  it("ends at B5040", () => {
     const builds = generateBuildUniverse();
 
-    expect(builds.at(-1)?.buildId).toBe("B8400");
+    expect(builds.at(-1)?.buildId).toBe("B5040");
   });
 });

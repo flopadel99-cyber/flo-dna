@@ -122,7 +122,7 @@ describe("FLO DNA engine-run persistence", () => {
       internalTechnology: "Standard",
       texture: "3DX Spin",
       holes: 36,
-      weight: "366–369 g",
+      weight: "355–365 g",
       finalScore: 100,
     });
 
@@ -133,7 +133,7 @@ describe("FLO DNA engine-run persistence", () => {
       internalTechnology: "Standard",
       texture: "3DX Spin",
       holes: 36,
-      weight: "366–369 g",
+      weight: "355–365 g",
       finalScore: 100,
     });
 
@@ -144,7 +144,7 @@ describe("FLO DNA engine-run persistence", () => {
       internalTechnology: "Standard",
       texture: "3DX Spin",
       holes: 36,
-      weight: "366–369 g",
+      weight: "355–365 g",
       finalScore: 100,
     });
   }, 30000);

@@ -15,7 +15,7 @@ const TARGET = {
   internalTechnology: "FLO Core",
   texture: "3DX Spin",
   holes: 36,
-  weight: "366–369 g",
+  weight: "355–365 g",
 };
 
 describe("FLO retail matcher", () => {

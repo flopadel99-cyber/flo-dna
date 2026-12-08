@@ -10,7 +10,7 @@ describe("FLO DNA Build DNA calculator", () => {
       internal: "Standard",
       texture: "Smooth",
       holes: "1",
-      weight: "360–362 g",
+      weight: "345–355 g",
     });
 
     expect(result.rawEffects).toEqual({

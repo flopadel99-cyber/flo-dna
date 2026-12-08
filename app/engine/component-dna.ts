@@ -444,7 +444,7 @@ export const COMPONENT_DNA_V1_0 = [
 
   {
     group: "Weight",
-    option: "360–362 g",
+    option: "345–355 g",
     effects: {
       rebound: 0,
       faceStiffness: 0,
@@ -458,29 +458,11 @@ export const COMPONENT_DNA_V1_0 = [
       spin: 0,
     },
     durability: 0,
-    notes: "Highest manoeuvrability",
+    notes: "Light production range; highest manoeuvrability",
   },
   {
     group: "Weight",
-    option: "363–365 g",
-    effects: {
-      rebound: 0,
-      faceStiffness: 0,
-      foamFirmness: 0,
-      forgiveness: 0,
-      manoeuvrability: 2,
-      stability: 0,
-      powerAssistance: 0,
-      control: 0,
-      comfort: 0,
-      spin: 0,
-    },
-    durability: 0,
-    notes: "High manoeuvrability",
-  },
-  {
-    group: "Weight",
-    option: "366–369 g",
+    option: "355–365 g",
     effects: {
       rebound: 0,
       faceStiffness: 0,
@@ -494,29 +476,11 @@ export const COMPONENT_DNA_V1_0 = [
       spin: 0,
     },
     durability: 0,
-    notes: "Baseline",
+    notes: "Balanced production range",
   },
   {
     group: "Weight",
-    option: "370–372 g",
-    effects: {
-      rebound: 0,
-      faceStiffness: 0,
-      foamFirmness: 0,
-      forgiveness: 0,
-      manoeuvrability: -2,
-      stability: 0,
-      powerAssistance: 0,
-      control: 0,
-      comfort: 0,
-      spin: 0,
-    },
-    durability: 0,
-    notes: "Lower manoeuvrability",
-  },
-  {
-    group: "Weight",
-    option: "373–375 g",
+    option: "365–375 g",
     effects: {
       rebound: 0,
       faceStiffness: 0,
@@ -530,8 +494,9 @@ export const COMPONENT_DNA_V1_0 = [
       spin: 0,
     },
     durability: 0,
-    notes: "Lowest manoeuvrability",
+    notes: "Heavier production range; lowest manoeuvrability",
   },
+
 ] as const satisfies readonly ComponentDnaOption[];
 
 export function getComponentOptions(

@@ -19,7 +19,7 @@ describe("FLO DNA Alternative Model V1.0", () => {
     const [best, control, attack] = recommendations;
 
     expect(best.type).toBe("BEST_MATCH");
-    expect(best.build.buildId).toBe("B2928");
+    expect(best.build.buildId).toBe("B1757");
     expect(best.componentChangesFromBest).toBe(0);
 
     expect(best.build.components).toEqual({
@@ -28,11 +28,11 @@ describe("FLO DNA Alternative Model V1.0", () => {
       internal: "Standard",
       texture: "3DX Spin",
       holes: "36",
-      weight: "366–369 g",
+      weight: "355–365 g",
     });
 
     expect(control.type).toBe("MORE_CONTROL");
-    expect(control.build.buildId).toBe("B6288");
+    expect(control.build.buildId).toBe("B3773");
     expect(control.componentChangesFromBest).toBe(1);
 
     expect(control.build.components).toEqual({
@@ -41,11 +41,11 @@ describe("FLO DNA Alternative Model V1.0", () => {
       internal: "Standard",
       texture: "3DX Spin",
       holes: "36",
-      weight: "366–369 g",
+      weight: "355–365 g",
     });
 
     expect(attack.type).toBe("MORE_ATTACK");
-    expect(attack.build.buildId).toBe("B2688");
+    expect(attack.build.buildId).toBe("B1613");
     expect(attack.componentChangesFromBest).toBe(1);
 
     expect(attack.build.components).toEqual({
@@ -54,7 +54,7 @@ describe("FLO DNA Alternative Model V1.0", () => {
       internal: "Standard",
       texture: "3DX Spin",
       holes: "36",
-      weight: "366–369 g",
+      weight: "355–365 g",
     });
   });
 

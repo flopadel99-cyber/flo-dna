@@ -48,11 +48,9 @@ export interface RetailRacketSpec {
     | null;
 
   weight:
-    | "360–362 g"
-    | "363–365 g"
-    | "366–369 g"
-    | "370–372 g"
-    | "373–375 g"
+    | "345–355 g"
+    | "355–365 g"
+    | "365–375 g"
     | null;
 
   finish?: "Matte" | "Shiny" | null;

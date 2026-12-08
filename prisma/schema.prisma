@@ -45,8 +45,9 @@ model Player {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  dnaTests       DNATest[]
-  physicalBuilds PhysicalBuild[]
+  dnaTests           DNATest[]
+  physicalBuilds     PhysicalBuild[]
+  configuratorBuilds ConfiguratorBuild[]
 
   @@index([email])
   @@map("flo_players")
@@ -65,10 +66,11 @@ model DNATest {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  player        Player         @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  responses     DNAResponse[]
-  engineRuns    EngineRun[]
-  optimisations Optimisation[]
+  player             Player              @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  responses          DNAResponse[]
+  engineRuns         EngineRun[]
+  optimisations      Optimisation[]
+  configuratorBuilds ConfiguratorBuild[]
 
   @@index([playerId])
   @@index([cohort])
@@ -186,9 +188,10 @@ model Recommendation {
   scoreBreakdown Json?
   createdAt      DateTime @default(now())
 
-  engineRun           EngineRun       @relation(fields: [engineRunId], references: [id], onDelete: Cascade)
+  engineRun           EngineRun           @relation(fields: [engineRunId], references: [id], onDelete: Cascade)
   physicalBuilds      PhysicalBuild[]
-  sourceOptimisations Optimisation[]  @relation("SourceRecommendation")
+  sourceOptimisations Optimisation[]      @relation("SourceRecommendation")
+  configuratorBuilds  ConfiguratorBuild[]
 
   @@unique([engineRunId, recommendationType])
   @@index([engineRunId])
@@ -349,6 +352,81 @@ model Optimisation {
   @@map("flo_optimisations")
 }
 
+model ConfiguratorBuild {
+  id                     String  @id @default(cuid())
+  buildCode              String  @unique
+  playerId               String
+  dnaTestId              String?
+  sourceRecommendationId String?
+
+  recommendationType RecommendationType?
+  status             ConfiguratorBuildStatus @default(DRAFT)
+
+  configuratorVersion String
+
+  mould              String?
+  surface            String?
+  foam               String?
+  internalTechnology String?
+  texture            String?
+  holes              Int?
+  weight             String?
+  balance            String?
+  handle             String?
+  finish             String?
+
+  designData             Json?
+  selectedOptions        Json?
+  recommendationSnapshot Json?
+  configurationSnapshot  Json?
+
+  shopifyCustomerId String?
+  shopifyOrderId    String?
+  shopifyLineItemId String?
+
+  orderedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  player               Player          @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  dnaTest              DNATest?        @relation(fields: [dnaTestId], references: [id], onDelete: SetNull)
+  sourceRecommendation Recommendation? @relation(fields: [sourceRecommendationId], references: [id], onDelete: SetNull)
+
+  @@index([playerId])
+  @@index([dnaTestId])
+  @@index([sourceRecommendationId])
+  @@index([status])
+  @@index([shopifyOrderId])
+  @@map("flo_configurator_builds")
+}
+
+model ConfiguratorOption {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  category    String
+  name        String
+  description String?
+
+  active       Boolean @default(true)
+  displayOrder Int     @default(0)
+
+  assetKey String?
+
+  visualData         Json?
+  compatibilityRules Json?
+  productionData     Json?
+  metadata           Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([category, name])
+  @@index([category])
+  @@index([active])
+  @@index([category, displayOrder])
+  @@map("flo_configurator_options")
+}
+
 model EngineVersion {
   id                      String              @id @default(cuid())
   version                 String              @unique
@@ -424,6 +502,14 @@ enum BuildStatus {
   MANUFACTURED
   TESTING
   COMPLETED
+  CANCELLED
+}
+
+enum ConfiguratorBuildStatus {
+  DRAFT
+  SAVED
+  READY_TO_ORDER
+  ORDERED
   CANCELLED
 }
 
