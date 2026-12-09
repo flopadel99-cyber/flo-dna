@@ -1,0 +1,2 @@
+ALTER TABLE "flo_moulds"
+ALTER COLUMN "shape" DROP NOT NULL;

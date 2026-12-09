@@ -204,7 +204,7 @@ model Mould {
   id    String     @id @default(cuid())
   code  String     @unique
   name  String     @unique
-  shape MouldShape
+  shape MouldShape?
 
   balancePointMm Float?
   faceLengthMm   Float?
