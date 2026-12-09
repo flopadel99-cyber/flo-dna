@@ -5,6 +5,7 @@ import prisma from "../db.server";
 import { generateStructuredRecommendations } from "./alternatives";
 import { ensureCurrentEngineVersion } from "./engine-version.server";
 import { calculatePlayerDna } from "./player-dna";
+import { rankMouldsForPlayer } from "./mould-scoring";
 import { findClosestRetailRacket } from "./retail-matcher";
 import type { RetailRacketShape } from "./retail-catalogue";
 import type { DnaResponse } from "./types";
@@ -68,6 +69,17 @@ export async function executeDnaEngineRun({
       },
     });
 
+    const mouldCandidates =
+      await tx.mould.findMany({
+        where: {
+          active: true,
+        },
+        select: {
+          name: true,
+          shape: true,
+        },
+      });
+
     await tx.playerDNA.create({
       data: {
         engineRunId: engineRun.id,
@@ -127,13 +139,29 @@ export async function executeDnaEngineRun({
       recommendations.entries()) {
       const build = recommendation.build;
 
+      const [mouldMatch] =
+        rankMouldsForPlayer({
+          playerDna,
+          recommendationType:
+            recommendation.type,
+          preferredShapes:
+            dnaTest.preferredShapes,
+          candidates: mouldCandidates,
+        });
+
+      if (!mouldMatch) {
+        throw new Error(
+          "FLO DNA could not determine a mould recommendation.",
+        );
+      }
+
       await tx.recommendation.create({
         data: {
           engineRunId: engineRun.id,
           recommendationType:
             recommendation.type,
 
-          mould: null,
+          mould: mouldMatch.name,
           surface: build.components.face,
           foam: build.components.foam,
           internalTechnology:
@@ -166,6 +194,22 @@ export async function executeDnaEngineRun({
               build.score.durabilityAdjustment,
             finalScore:
               build.score.finalScore,
+
+            mould: {
+              name: mouldMatch.name,
+              shape: mouldMatch.shape,
+              score: mouldMatch.score,
+              testedPerformanceScore:
+                mouldMatch.testedPerformanceScore,
+              personalisedCourtScore:
+                mouldMatch.personalisedCourtScore,
+              continuityBonus:
+                mouldMatch.continuityBonus,
+              evidenceConfidence:
+                mouldMatch.evidenceConfidence,
+              adjustedGroups:
+                mouldMatch.adjustedGroups,
+            },
           },
         },
       });

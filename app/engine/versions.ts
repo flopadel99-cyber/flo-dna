@@ -5,7 +5,7 @@ export const ENGINE_VERSIONS: EngineVersions = {
   questionnaire: "1.0",
   questionMatrix: "1.0",
   componentDna: "1.0",
-  mouldDna: null,
+  mouldDna: "1.0",
   durabilityModel: "1.0",
   behaviourRules: "1.0",
   alternativeModel: "1.0",

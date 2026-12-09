@@ -77,10 +77,22 @@ describe("FLO DNA engine-run persistence", () => {
 
     engineRunId = engineRun.id;
 
+    expect(engineRun.recommendations[0].mould).toBe(
+      "FLO Airo",
+    );
+
+    expect(engineRun.recommendations[1].mould).toBe(
+      "FLO Airo",
+    );
+
+    expect(engineRun.recommendations[2].mould).toBe(
+      "FLO Airo",
+    );
+
     expect(engineRun.engineVersion).toBe("1.1.0");
     expect(engineRun.questionMatrixVersion).toBe("1.0");
     expect(engineRun.componentDnaVersion).toBe("1.0");
-    expect(engineRun.mouldDnaVersion).toBeNull();
+    expect(engineRun.mouldDnaVersion).toBe("1.0");
     expect(engineRun.durabilityModelVersion).toBe("1.0");
     expect(engineRun.behaviourRulesVersion).toBe("1.0");
     expect(engineRun.alternativeModelVersion).toBe("1.0");
