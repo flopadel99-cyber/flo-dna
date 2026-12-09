@@ -1,6 +1,9 @@
+import { Suspense, useRef, useState } from "react";
+
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
 
+import FloRacketStage from "../components/configurator/FloRacketStage";
 import prisma from "../db.server";
 import { authenticate } from "../shopify.server";
 
@@ -104,8 +107,189 @@ export async function loader({
 }
 
 export default function FloConfigurator() {
-  const { build } =
+  const { build, options } =
     useLoaderData<typeof loader>();
+
+  const [surface, setSurface] = useState(
+    build.surface,
+  );
+
+  const [foam, setFoam] = useState(
+    build.foam,
+  );
+
+  const [weight, setWeight] = useState(
+    build.weight,
+  );
+
+  const [finish, setFinish] = useState(
+    build.finish,
+  );
+
+  const [saveState, setSaveState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+
+  const [saveError, setSaveError] = useState<
+    string | null
+  >(null);
+
+  const configurationRef = useRef({
+    surface: build.surface,
+    foam: build.foam,
+    weight: build.weight,
+    finish: build.finish,
+  });
+
+  const saveQueueRef = useRef<Promise<void>>(
+    Promise.resolve(),
+  );
+
+  const saveSequenceRef = useRef(0);
+
+  const optionsFor = (category: string) =>
+    options.filter(
+      (option) => option.category === category,
+    );
+
+  function selectOption(
+    category: string,
+    name: string,
+  ) {
+    const next = {
+      ...configurationRef.current,
+    };
+
+    switch (category) {
+      case "SURFACE":
+        next.surface = name;
+        setSurface(name);
+        break;
+
+      case "FOAM":
+        next.foam = name;
+        setFoam(name);
+        break;
+
+      case "WEIGHT":
+        next.weight = name;
+        setWeight(name);
+        break;
+
+      case "FINISH":
+        next.finish = name;
+        setFinish(name);
+        break;
+
+      default:
+        return;
+    }
+
+    configurationRef.current = next;
+
+    const sequence =
+      ++saveSequenceRef.current;
+
+    setSaveState("saving");
+    setSaveError(null);
+
+    const saveTask = saveQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        const updateUrl = new URL(
+          `/apps/dna/configurator/${build.id}/update`,
+          window.location.origin,
+        );
+
+        const proxyParams =
+          new URLSearchParams(
+            window.location.search,
+          );
+
+        proxyParams.forEach((value, key) => {
+          updateUrl.searchParams.set(
+            key,
+            value,
+          );
+        });
+
+        const body = new URLSearchParams();
+
+        if (next.surface) {
+          body.set("surface", next.surface);
+        }
+
+        if (next.foam) {
+          body.set("foam", next.foam);
+        }
+
+        if (next.weight) {
+          body.set("weight", next.weight);
+        }
+
+        if (next.finish) {
+          body.set("finish", next.finish);
+        }
+
+        const response = await fetch(
+          updateUrl.toString(),
+          {
+            method: "POST",
+            headers: {
+              "Content-Type":
+                "application/x-www-form-urlencoded",
+            },
+            credentials: "same-origin",
+            body,
+          },
+        );
+
+        const result = JSON.parse(
+          await response.text(),
+        ) as {
+          ok?: boolean;
+          error?: string;
+        };
+
+        if (
+          !response.ok ||
+          result.ok !== true
+        ) {
+          throw new Error(
+            result.error ||
+              "Your racket could not be saved.",
+          );
+        }
+      });
+
+    saveQueueRef.current = saveTask.catch(
+      () => undefined,
+    );
+
+    void saveTask
+      .then(() => {
+        if (
+          sequence ===
+          saveSequenceRef.current
+        ) {
+          setSaveState("saved");
+        }
+      })
+      .catch((error) => {
+        if (
+          sequence ===
+          saveSequenceRef.current
+        ) {
+          setSaveState("error");
+
+          setSaveError(
+            error instanceof Error
+              ? error.message
+              : "Your racket could not be saved.",
+          );
+        }
+      });
+  }
 
   const recommendationLabel =
     build.recommendationType === "MORE_CONTROL"
@@ -117,8 +301,8 @@ export default function FloConfigurator() {
 
   const specs = [
     ["Mould", build.mould],
-    ["Surface", build.surface],
-    ["Foam", build.foam],
+    ["Surface", surface],
+    ["Foam", foam],
     [
       "Internal",
       build.internalTechnology,
@@ -128,7 +312,8 @@ export default function FloConfigurator() {
       "Holes",
       build.holes?.toString() ?? null,
     ],
-    ["Weight", build.weight],
+    ["Weight", weight],
+    ["Finish", finish],
     ["Handle", build.handle],
   ];
 
@@ -151,13 +336,24 @@ export default function FloConfigurator() {
 
       <div className="flo-configurator__layout">
         <section className="flo-configurator__stage">
-          <div className="flo-configurator__stage-copy">
+          <Suspense
+            fallback={
+              <div className="flo-configurator__3d-loading">
+                <span>LOADING YOUR FLO</span>
+              </div>
+            }
+          >
+            <FloRacketStage
+              surface={surface}
+              finish={finish}
+              texture={build.texture}
+            />
+          </Suspense>
+
+          <div className="flo-configurator__stage-label">
             <p>01 / FOUNDATION</p>
-
-            <h1>YOUR FLO.</h1>
-
             <span>
-              Live 3D racket enters here next.
+              DRAG TO ROTATE · SCROLL TO ZOOM
             </span>
           </div>
         </section>
@@ -178,6 +374,79 @@ export default function FloConfigurator() {
             or customise it.
           </p>
 
+          <div className="flo-configurator__controls">
+            {[
+              {
+                label: "Surface",
+                category: "SURFACE",
+                value: surface,
+              },
+              {
+                label: "Foam",
+                category: "FOAM",
+                value: foam,
+              },
+              {
+                label: "Weight",
+                category: "WEIGHT",
+                value: weight,
+              },
+              {
+                label: "Finish",
+                category: "FINISH",
+                value: finish,
+              },
+            ].map(
+              ({
+                label,
+                category,
+                value,
+              }) => (
+                <div
+                  className="flo-configurator__control"
+                  key={category}
+                >
+                  <div className="flo-configurator__control-head">
+                    <span>{label}</span>
+                    <strong>
+                      {value || "SELECT"}
+                    </strong>
+                  </div>
+
+                  <div className="flo-configurator__choices">
+                    {optionsFor(category).map(
+                      (option) => {
+                        const selected =
+                          option.name === value;
+
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            className={
+                              selected
+                                ? "flo-configurator__choice flo-configurator__choice--selected"
+                                : "flo-configurator__choice"
+                            }
+                            aria-pressed={selected}
+                            onClick={() =>
+                              selectOption(
+                                category,
+                                option.name,
+                              )
+                            }
+                          >
+                            {option.name}
+                          </button>
+                        );
+                      },
+                    )}
+                  </div>
+                </div>
+              ),
+            )}
+          </div>
+
           <div className="flo-configurator__specs">
             {specs.map(([label, value]) => (
               <div
@@ -188,6 +457,26 @@ export default function FloConfigurator() {
                 <strong>{value || "—"}</strong>
               </div>
             ))}
+          </div>
+
+          <div
+            className={`flo-configurator__save-status flo-configurator__save-status--${saveState}`}
+            aria-live="polite"
+          >
+            {saveState === "saving" && (
+              <span>SAVING YOUR FLO...</span>
+            )}
+
+            {saveState === "saved" && (
+              <span>BUILD SAVED</span>
+            )}
+
+            {saveState === "error" && (
+              <span>
+                {saveError ||
+                  "YOUR BUILD COULD NOT BE SAVED"}
+              </span>
+            )}
           </div>
 
           <button
@@ -274,30 +563,62 @@ export default function FloConfigurator() {
           overflow: hidden;
         }
 
-        .flo-configurator__stage-copy {
-          text-align: center;
+        .flo-configurator__3d-loading {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          background:
+            radial-gradient(
+              circle at center,
+              #efefeb 0%,
+              #e5e5e0 55%,
+              #dcdcd7 100%
+            );
+          z-index: 1;
         }
 
-        .flo-configurator__stage-copy p {
-          margin: 0 0 16px;
+        .flo-configurator__3d-loading span {
           color: var(--flo-orange);
           font-size: 10px;
           font-weight: 700;
           letter-spacing: .14em;
         }
 
-        .flo-configurator__stage-copy h1 {
-          margin: 0;
-          font-size: clamp(64px, 9vw, 150px);
-          line-height: .82;
-          letter-spacing: -.075em;
+        .flo-racket-stage {
+          position: absolute;
+          inset: 0;
         }
 
-        .flo-configurator__stage-copy span {
+        .flo-racket-stage canvas {
           display: block;
-          margin-top: 24px;
-          font-size: 12px;
-          opacity: .45;
+          width: 100% !important;
+          height: 100% !important;
+          touch-action: none;
+        }
+
+        .flo-configurator__stage-label {
+          position: absolute;
+          top: 26px;
+          left: 28px;
+          z-index: 2;
+          pointer-events: none;
+        }
+
+        .flo-configurator__stage-label p {
+          margin: 0;
+          color: var(--flo-orange);
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: .14em;
+        }
+
+        .flo-configurator__stage-label span {
+          display: block;
+          margin-top: 7px;
+          font-size: 9px;
+          letter-spacing: .08em;
+          opacity: .42;
         }
 
         .flo-configurator__panel {
@@ -360,6 +681,33 @@ export default function FloConfigurator() {
           text-transform: uppercase;
         }
 
+        .flo-configurator__save-status {
+          min-height: 30px;
+          margin-top: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          font-size: 8px;
+          font-weight: 700;
+          letter-spacing: .1em;
+          text-transform: uppercase;
+          opacity: .5;
+        }
+
+        .flo-configurator__save-status--saving {
+          color: var(--flo-orange);
+          opacity: 1;
+        }
+
+        .flo-configurator__save-status--saved {
+          color: var(--flo-black);
+        }
+
+        .flo-configurator__save-status--error {
+          color: #b42318;
+          opacity: 1;
+        }
+
         .flo-configurator__continue {
           margin-top: auto;
           min-height: 54px;
@@ -406,6 +754,79 @@ export default function FloConfigurator() {
             margin-top: 34px;
           }
         }
+        .flo-configurator__controls {
+          display: grid;
+          gap: 24px;
+          margin: 30px 0;
+          padding: 26px 0;
+          border-top: 1px solid rgba(0,0,0,.12);
+          border-bottom: 1px solid rgba(0,0,0,.12);
+        }
+
+        .flo-configurator__control {
+          display: grid;
+          gap: 10px;
+        }
+
+        .flo-configurator__control-head {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 16px;
+        }
+
+        .flo-configurator__control-head span {
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: .11em;
+          text-transform: uppercase;
+          opacity: .48;
+        }
+
+        .flo-configurator__control-head strong {
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: .06em;
+          text-transform: uppercase;
+        }
+
+        .flo-configurator__choices {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 7px;
+        }
+
+        .flo-configurator__choice {
+          appearance: none;
+          padding: 9px 12px;
+          border: 1px solid rgba(0,0,0,.17);
+          border-radius: 999px;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          font-size: 9px;
+          font-weight: 650;
+          letter-spacing: .045em;
+          line-height: 1;
+          cursor: pointer;
+          transition:
+            background 160ms ease,
+            border-color 160ms ease,
+            color 160ms ease,
+            transform 160ms ease;
+        }
+
+        .flo-configurator__choice:hover {
+          border-color: rgba(0,0,0,.5);
+          transform: translateY(-1px);
+        }
+
+        .flo-configurator__choice--selected {
+          background: var(--flo-black);
+          border-color: var(--flo-black);
+          color: var(--flo-white);
+        }
+
       `}</style>
     </main>
   );
