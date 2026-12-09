@@ -212,8 +212,9 @@ model Mould {
   gripLengthMm   Float?
   totalLengthMm  Float?
 
-  measurementStatus MeasurementStatus @default(PARTIAL)
-  active            Boolean           @default(true)
+  measurementStatus      MeasurementStatus @default(PARTIAL)
+  supportsExtendedHandle Boolean           @default(false)
+  active                 Boolean           @default(true)
 
   notes     String?
   createdAt DateTime @default(now())

@@ -37,24 +37,6 @@ export async function action({
     );
   }
 
-  const formData = await request.formData();
-
-  const surface = String(
-    formData.get("surface") ?? "",
-  ).trim();
-
-  const foam = String(
-    formData.get("foam") ?? "",
-  ).trim();
-
-  const weight = String(
-    formData.get("weight") ?? "",
-  ).trim();
-
-  const finish = String(
-    formData.get("finish") ?? "",
-  ).trim();
-
   const build =
     await prisma.configuratorBuild.findUnique({
       where: {
@@ -74,6 +56,63 @@ export async function action({
     );
   }
 
+  const url = new URL(request.url);
+  const loggedInCustomerId =
+    url.searchParams.get(
+      "logged_in_customer_id",
+    );
+
+  if (
+    build.shopifyCustomerId &&
+    loggedInCustomerId &&
+    build.shopifyCustomerId !==
+      loggedInCustomerId
+  ) {
+    return Response.json(
+      {
+        ok: false,
+        error: "Build not found.",
+      },
+      {
+        status: 404,
+      },
+    );
+  }
+
+  const formData = await request.formData();
+
+  const surface = String(
+    formData.get("surface") ?? "",
+  ).trim();
+
+  const foam = String(
+    formData.get("foam") ?? "",
+  ).trim();
+
+  const internalTechnology = String(
+    formData.get("internalTechnology") ?? "",
+  ).trim();
+
+  const texture = String(
+    formData.get("texture") ?? "",
+  ).trim();
+
+  const holesRaw = String(
+    formData.get("holes") ?? "",
+  ).trim();
+
+  const weight = String(
+    formData.get("weight") ?? "",
+  ).trim();
+
+  const handle = String(
+    formData.get("handle") ?? "",
+  ).trim();
+
+  const finish = String(
+    formData.get("finish") ?? "",
+  ).trim();
+
   const requestedOptions = [
     {
       category: "SURFACE",
@@ -84,8 +123,24 @@ export async function action({
       name: foam,
     },
     {
+      category: "INTERNAL",
+      name: internalTechnology,
+    },
+    {
+      category: "TEXTURE",
+      name: texture,
+    },
+    {
+      category: "HOLES",
+      name: holesRaw,
+    },
+    {
       category: "WEIGHT",
       name: weight,
+    },
+    {
+      category: "HANDLE",
+      name: handle,
     },
     {
       category: "FINISH",
@@ -115,7 +170,8 @@ export async function action({
   for (const requested of requestedOptions) {
     const valid = validOptions.some(
       (option) =>
-        option.category === requested.category &&
+        option.category ===
+          requested.category &&
         option.name === requested.name,
     );
 
@@ -132,17 +188,38 @@ export async function action({
     }
   }
 
+  let holes = build.holes;
+
+  if (holesRaw) {
+    const parsed = Number(holesRaw);
+
+    if (!Number.isInteger(parsed)) {
+      return Response.json(
+        {
+          ok: false,
+          error: "Invalid holes option.",
+        },
+        {
+          status: 400,
+        },
+      );
+    }
+
+    holes = parsed;
+  }
+
   const nextConfiguration = {
     mould: build.mould,
     surface: surface || build.surface,
     foam: foam || build.foam,
     internalTechnology:
+      internalTechnology ||
       build.internalTechnology,
-    texture: build.texture,
-    holes: build.holes,
+    texture: texture || build.texture,
+    holes,
     weight: weight || build.weight,
     balance: build.balance,
-    handle: build.handle,
+    handle: handle || build.handle,
     finish: finish || build.finish,
   };
 
@@ -154,13 +231,23 @@ export async function action({
       data: {
         surface: nextConfiguration.surface,
         foam: nextConfiguration.foam,
+        internalTechnology:
+          nextConfiguration.internalTechnology,
+        texture: nextConfiguration.texture,
+        holes: nextConfiguration.holes,
         weight: nextConfiguration.weight,
+        handle: nextConfiguration.handle,
         finish: nextConfiguration.finish,
 
         selectedOptions: {
           surface: nextConfiguration.surface,
           foam: nextConfiguration.foam,
+          internalTechnology:
+            nextConfiguration.internalTechnology,
+          texture: nextConfiguration.texture,
+          holes: nextConfiguration.holes,
           weight: nextConfiguration.weight,
+          handle: nextConfiguration.handle,
           finish: nextConfiguration.finish,
         },
 
@@ -175,7 +262,11 @@ export async function action({
         buildCode: true,
         surface: true,
         foam: true,
+        internalTechnology: true,
+        texture: true,
+        holes: true,
         weight: true,
+        handle: true,
         finish: true,
         updatedAt: true,
       },

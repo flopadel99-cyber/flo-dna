@@ -54,6 +54,23 @@ export async function loader({
     });
   }
 
+  const mouldRecord = build.mould
+    ? await prisma.mould.findFirst({
+        where: {
+          name: {
+            equals: build.mould,
+            mode: "insensitive",
+          },
+          active: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          supportsExtendedHandle: true,
+        },
+      })
+    : null;
+
   const options =
     await prisma.configuratorOption.findMany({
       where: {
@@ -90,6 +107,29 @@ export async function loader({
       finish: build.finish,
     },
 
+    dnaRecommendation: build.sourceRecommendation
+      ? {
+          mould: build.sourceRecommendation.mould,
+          surface: build.sourceRecommendation.surface,
+          foam: build.sourceRecommendation.foam,
+          internalTechnology:
+            build.sourceRecommendation.internalTechnology,
+          texture: build.sourceRecommendation.texture,
+          holes: build.sourceRecommendation.holes,
+          weight: build.sourceRecommendation.weight,
+          balance: build.sourceRecommendation.balance,
+          handle: build.sourceRecommendation.handle,
+          reasoning: build.sourceRecommendation.reasoning,
+          equipmentMatchScore:
+            build.sourceRecommendation.equipmentMatchScore,
+        }
+      : null,
+
+    mouldCapabilities: {
+      supportsExtendedHandle:
+        mouldRecord?.supportsExtendedHandle ?? false,
+    },
+
     options: options.map((option) => ({
       id: option.id,
       code: option.code,
@@ -107,8 +147,12 @@ export async function loader({
 }
 
 export default function FloConfigurator() {
-  const { build, options } =
-    useLoaderData<typeof loader>();
+  const {
+    build,
+    options,
+    dnaRecommendation,
+    mouldCapabilities,
+  } = useLoaderData<typeof loader>();
 
   const [surface, setSurface] = useState(
     build.surface,
@@ -126,9 +170,53 @@ export default function FloConfigurator() {
     build.finish,
   );
 
+  const [
+    internalTechnology,
+    setInternalTechnology,
+  ] = useState(build.internalTechnology);
+
+  const [texture, setTexture] = useState(
+    build.texture,
+  );
+
+  const [holes, setHoles] = useState(
+    build.holes?.toString() ?? null,
+  );
+
+  const [handle, setHandle] = useState(
+    build.handle,
+  );
+
+  const [currentStage, setCurrentStage] =
+    useState(1);
+
+  const [activeFace, setActiveFace] = useState<
+    "A" | "B"
+  >("A");
+
+  const stages = [
+    "YOUR DNA",
+    "BUILD",
+    "FEEL",
+    "LOOK",
+    "YOUR FLO",
+  ];
+
   const [saveState, setSaveState] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
+
+  const [readyState, setReadyState] = useState<
+    "idle" | "confirming" | "ready" | "error"
+  >(
+    build.status === "READY_TO_ORDER"
+      ? "ready"
+      : "idle",
+  );
+
+  const [readyError, setReadyError] = useState<
+    string | null
+  >(null);
 
   const [saveError, setSaveError] = useState<
     string | null
@@ -137,7 +225,13 @@ export default function FloConfigurator() {
   const configurationRef = useRef({
     surface: build.surface,
     foam: build.foam,
+    internalTechnology:
+      build.internalTechnology,
+    texture: build.texture,
+    holes:
+      build.holes?.toString() ?? null,
     weight: build.weight,
+    handle: build.handle,
     finish: build.finish,
   });
 
@@ -148,9 +242,29 @@ export default function FloConfigurator() {
   const saveSequenceRef = useRef(0);
 
   const optionsFor = (category: string) =>
-    options.filter(
-      (option) => option.category === category,
-    );
+    options.filter((option) => {
+      if (option.category !== category) {
+        return false;
+      }
+
+      if (
+        category === "TEXTURE" &&
+        finish === "Sanded" &&
+        option.name !== "Smooth"
+      ) {
+        return false;
+      }
+
+      if (
+        category === "HANDLE" &&
+        option.name === "Extended" &&
+        !mouldCapabilities.supportsExtendedHandle
+      ) {
+        return false;
+      }
+
+      return true;
+    });
 
   function selectOption(
     category: string,
@@ -171,14 +285,44 @@ export default function FloConfigurator() {
         setFoam(name);
         break;
 
+      case "INTERNAL":
+        next.internalTechnology = name;
+        setInternalTechnology(name);
+        break;
+
+      case "TEXTURE":
+        next.texture = name;
+        setTexture(name);
+        break;
+
+      case "HOLES":
+        next.holes = name;
+        setHoles(name);
+        break;
+
       case "WEIGHT":
         next.weight = name;
         setWeight(name);
         break;
 
+      case "HANDLE":
+        next.handle = name;
+        setHandle(name);
+        break;
+
       case "FINISH":
         next.finish = name;
         setFinish(name);
+
+        if (
+          name === "Sanded" &&
+          next.texture &&
+          next.texture !== "Smooth"
+        ) {
+          next.texture = "Smooth";
+          setTexture("Smooth");
+        }
+
         break;
 
       default:
@@ -223,8 +367,27 @@ export default function FloConfigurator() {
           body.set("foam", next.foam);
         }
 
+        if (next.internalTechnology) {
+          body.set(
+            "internalTechnology",
+            next.internalTechnology,
+          );
+        }
+
+        if (next.texture) {
+          body.set("texture", next.texture);
+        }
+
+        if (next.holes) {
+          body.set("holes", next.holes);
+        }
+
         if (next.weight) {
           body.set("weight", next.weight);
+        }
+
+        if (next.handle) {
+          body.set("handle", next.handle);
         }
 
         if (next.finish) {
@@ -291,6 +454,120 @@ export default function FloConfigurator() {
       });
   }
 
+  const dnaComparisons = [
+    [
+      surface,
+      dnaRecommendation?.surface ?? null,
+    ],
+    [
+      foam,
+      dnaRecommendation?.foam ?? null,
+    ],
+    [
+      internalTechnology,
+      dnaRecommendation?.internalTechnology ??
+        null,
+    ],
+    [
+      texture,
+      dnaRecommendation?.texture ?? null,
+    ],
+    [
+      holes,
+      dnaRecommendation?.holes?.toString() ??
+        null,
+    ],
+    [
+      weight,
+      dnaRecommendation?.weight ?? null,
+    ],
+    [
+      handle,
+      dnaRecommendation?.handle ?? null,
+    ],
+  ];
+
+  const dnaChangeCount = dnaRecommendation
+    ? dnaComparisons.filter(
+        ([current, recommended]) =>
+          (current ?? "") !==
+          (recommended ?? ""),
+      ).length
+    : 0;
+
+  async function confirmBuildReady() {
+    if (
+      readyState === "confirming" ||
+      readyState === "ready"
+    ) {
+      return;
+    }
+
+    setReadyState("confirming");
+    setReadyError(null);
+
+    try {
+      await saveQueueRef.current;
+
+      const readyUrl = new URL(
+        `/apps/dna/configurator/${build.id}/ready`,
+        window.location.origin,
+      );
+
+      const proxyParams =
+        new URLSearchParams(
+          window.location.search,
+        );
+
+      proxyParams.forEach((value, key) => {
+        readyUrl.searchParams.set(
+          key,
+          value,
+        );
+      });
+
+      const response = await fetch(
+        readyUrl.toString(),
+        {
+          method: "POST",
+          credentials: "same-origin",
+        },
+      );
+
+      const result = JSON.parse(
+        await response.text(),
+      ) as {
+        ok?: boolean;
+        error?: string;
+        build?: {
+          status?: string;
+        };
+      };
+
+      if (
+        !response.ok ||
+        result.ok !== true ||
+        result.build?.status !==
+          "READY_TO_ORDER"
+      ) {
+        throw new Error(
+          result.error ||
+            "Your FLO could not be confirmed.",
+        );
+      }
+
+      setReadyState("ready");
+    } catch (error) {
+      setReadyState("error");
+
+      setReadyError(
+        error instanceof Error
+          ? error.message
+          : "Your FLO could not be confirmed.",
+      );
+    }
+  }
+
   const recommendationLabel =
     build.recommendationType === "MORE_CONTROL"
       ? "MORE CONTROL"
@@ -305,16 +582,13 @@ export default function FloConfigurator() {
     ["Foam", foam],
     [
       "Internal",
-      build.internalTechnology,
+      internalTechnology,
     ],
-    ["Texture", build.texture],
-    [
-      "Holes",
-      build.holes?.toString() ?? null,
-    ],
+    ["Texture", texture],
+    ["Holes", holes],
     ["Weight", weight],
     ["Finish", finish],
-    ["Handle", build.handle],
+    ["Handle", handle],
   ];
 
   return (
@@ -346,12 +620,15 @@ export default function FloConfigurator() {
             <FloRacketStage
               surface={surface}
               finish={finish}
-              texture={build.texture}
+              texture={texture}
             />
           </Suspense>
 
           <div className="flo-configurator__stage-label">
-            <p>01 / FOUNDATION</p>
+            <p>
+              {String(currentStage).padStart(2, "0")} /{" "}
+              {stages[currentStage - 1]}
+            </p>
             <span>
               DRAG TO ROTATE · SCROLL TO ZOOM
             </span>
@@ -359,20 +636,176 @@ export default function FloConfigurator() {
         </section>
 
         <aside className="flo-configurator__panel">
-          <p className="flo-configurator__eyebrow">
-            {recommendationLabel}
-          </p>
+          <nav
+            className="flo-configurator__stages"
+            aria-label="Configurator stages"
+          >
+            {stages.map((stage, index) => {
+              const stageNumber = index + 1;
+              const active =
+                stageNumber === currentStage;
+              const complete =
+                stageNumber < currentStage;
 
-          <h2>
-            {build.mould || "YOUR DNA BUILD"}
-          </h2>
+              return (
+                <button
+                  key={stage}
+                  type="button"
+                  className={[
+                    "flo-configurator__stage-nav",
+                    active
+                      ? "flo-configurator__stage-nav--active"
+                      : "",
+                    complete
+                      ? "flo-configurator__stage-nav--complete"
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  onClick={() =>
+                    setCurrentStage(stageNumber)
+                  }
+                >
+                  <span>
+                    {String(stageNumber).padStart(
+                      2,
+                      "0",
+                    )}
+                  </span>
+                  <strong>{stage}</strong>
+                </button>
+              );
+            })}
+          </nav>
 
-          <p className="flo-configurator__intro">
-            Your DNA recommendation has been
-            loaded as the starting point. You
-            can keep it exactly as recommended
-            or customise it.
-          </p>
+          {currentStage === 1 && (
+            <section className="flo-configurator__stage-content">
+              <p className="flo-configurator__eyebrow">
+                {recommendationLabel}
+              </p>
+
+              <h2>YOUR DNA.</h2>
+
+              <p className="flo-configurator__intro">
+                This is the racket specification selected
+                from your completed FLO DNA test. It is
+                your starting point before any personal
+                adjustments are made.
+              </p>
+
+              <div className="flo-configurator__dna-hero">
+                <div>
+                  <span>PLAYER MATCH</span>
+                  <strong>
+                    {dnaRecommendation
+                      ? `${Math.round(
+                          dnaRecommendation
+                            .equipmentMatchScore,
+                        )}%`
+                      : "—"}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>RECOMMENDATION</span>
+                  <strong>
+                    {recommendationLabel}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>MOULD</span>
+                  <strong>
+                    {build.mould ||
+                      dnaRecommendation?.mould ||
+                      "PENDING MOULD MATCH"}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="flo-configurator__dna-foundation">
+                {[
+                  [
+                    "Surface",
+                    dnaRecommendation?.surface,
+                  ],
+                  ["Foam", dnaRecommendation?.foam],
+                  [
+                    "Internal",
+                    dnaRecommendation
+                      ?.internalTechnology,
+                  ],
+                  [
+                    "Texture",
+                    dnaRecommendation?.texture,
+                  ],
+                  [
+                    "Holes",
+                    dnaRecommendation?.holes
+                      ?.toString(),
+                  ],
+                  [
+                    "Weight",
+                    dnaRecommendation?.weight,
+                  ],
+                  [
+                    "Handle",
+                    dnaRecommendation?.handle,
+                  ],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="flo-configurator__foundation-spec"
+                  >
+                    <span>{label}</span>
+                    <strong>{value || "—"}</strong>
+                  </div>
+                ))}
+              </div>
+
+              {dnaRecommendation?.reasoning && (
+                <div className="flo-configurator__reasoning">
+                  <span>WHY FLO CHOSE THIS</span>
+                  <p>
+                    {dnaRecommendation.reasoning}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {currentStage === 2 && (
+            <section className="flo-configurator__stage-content">
+              <p className="flo-configurator__eyebrow">
+                BUILD
+              </p>
+
+              <h2>BUILD.</h2>
+
+              <p className="flo-configurator__intro">
+                Your DNA specification is already
+                selected. Change only what you want.
+                Every adjustment updates your FLO
+                instantly and is tracked against the
+                original recommendation.
+              </p>
+
+          <div
+            className={
+              dnaChangeCount > 0
+                ? "flo-configurator__dna-status flo-configurator__dna-status--changed"
+                : "flo-configurator__dna-status"
+            }
+          >
+            <span>DNA</span>
+            <strong>
+              {dnaChangeCount === 0
+                ? "DNA BUILD UNCHANGED"
+                : dnaChangeCount === 1
+                  ? "1 CHANGE FROM YOUR DNA"
+                  : `${dnaChangeCount} CHANGES FROM YOUR DNA`}
+            </strong>
+          </div>
 
           <div className="flo-configurator__controls">
             {[
@@ -387,9 +820,29 @@ export default function FloConfigurator() {
                 value: foam,
               },
               {
+                label: "Internal Technology",
+                category: "INTERNAL",
+                value: internalTechnology,
+              },
+              {
+                label: "Texture",
+                category: "TEXTURE",
+                value: texture,
+              },
+              {
+                label: "Hole Pattern",
+                category: "HOLES",
+                value: holes,
+              },
+              {
                 label: "Weight",
                 category: "WEIGHT",
                 value: weight,
+              },
+              {
+                label: "Handle",
+                category: "HANDLE",
+                value: handle,
               },
               {
                 label: "Finish",
@@ -447,17 +900,549 @@ export default function FloConfigurator() {
             )}
           </div>
 
-          <div className="flo-configurator__specs">
-            {specs.map(([label, value]) => (
-              <div
-                className="flo-configurator__spec"
-                key={label}
-              >
-                <span>{label}</span>
-                <strong>{value || "—"}</strong>
+              <div className="flo-configurator__specs">
+                {specs.map(([label, value]) => (
+                  <div
+                    className="flo-configurator__spec"
+                    key={label}
+                  >
+                    <span>{label}</span>
+                    <strong>{value || "—"}</strong>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </section>
+          )}
+
+          {currentStage === 3 && (
+            <section className="flo-configurator__stage-content">
+              <p className="flo-configurator__eyebrow">
+                FEEL
+              </p>
+
+              <h2>HOW IT PLAYS.</h2>
+
+              <p className="flo-configurator__intro">
+                Adjust the sensations you want on
+                court. FLO translates each choice
+                directly into the technical build,
+                so FEEL and BUILD always stay
+                connected.
+              </p>
+
+              <div className="flo-configurator__feel-controls">
+                <div className="flo-configurator__feel-control">
+                  <div className="flo-configurator__feel-head">
+                    <div>
+                      <span>RESPONSE</span>
+                      <strong>
+                        {foam === "Soft EVA"
+                          ? "MORE ASSIST"
+                          : foam === "Medium EVA"
+                            ? "BALANCED"
+                            : foam === "Hard EVA"
+                              ? "MORE CONTROL"
+                              : "CUSTOM"}
+                      </strong>
+                    </div>
+
+                    <p>
+                      Changes foam firmness, rebound,
+                      comfort and control.
+                    </p>
+                  </div>
+
+                  <div className="flo-configurator__feel-options">
+                    {[
+                      ["MORE ASSIST", "Soft EVA"],
+                      ["BALANCED", "Medium EVA"],
+                      ["MORE CONTROL", "Hard EVA"],
+                    ].map(([label, value]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={
+                          foam === value
+                            ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
+                            : "flo-configurator__feel-option"
+                        }
+                        onClick={() =>
+                          selectOption("FOAM", value)
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <small>
+                    Soft EVA adds rebound, forgiveness,
+                    power assistance and comfort.
+                    Hard EVA increases firmness,
+                    stability and control.
+                  </small>
+                </div>
+
+                <div className="flo-configurator__feel-control">
+                  <div className="flo-configurator__feel-head">
+                    <div>
+                      <span>HANDLING</span>
+                      <strong>
+                        {weight === "345–355 g"
+                          ? "FASTER"
+                          : weight === "355–365 g"
+                            ? "BALANCED"
+                            : weight === "365–375 g"
+                              ? "MORE PLANTED"
+                              : "CUSTOM"}
+                      </strong>
+                    </div>
+
+                    <p>
+                      Changes the production weight
+                      direction and manoeuvrability.
+                    </p>
+                  </div>
+
+                  <div className="flo-configurator__feel-options">
+                    {[
+                      ["FASTER", "345–355 g"],
+                      ["BALANCED", "355–365 g"],
+                      ["MORE PLANTED", "365–375 g"],
+                    ].map(([label, value]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={
+                          weight === value
+                            ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
+                            : "flo-configurator__feel-option"
+                        }
+                        onClick={() =>
+                          selectOption("WEIGHT", value)
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <small>
+                    The light range gives the highest
+                    manoeuvrability. The middle range
+                    is neutral, while the heavier
+                    range reduces manoeuvrability.
+                  </small>
+                </div>
+
+                <div className="flo-configurator__feel-control">
+                  <div className="flo-configurator__feel-head">
+                    <div>
+                      <span>FACE FLEX</span>
+                      <strong>
+                        {holes === "12"
+                          ? "FIRMER"
+                          : holes === "36"
+                            ? "BALANCED"
+                            : holes === "48"
+                              ? "MORE FLEX"
+                              : "CUSTOM"}
+                      </strong>
+                    </div>
+
+                    <p>
+                      Changes face stiffness through
+                      the hole pattern.
+                    </p>
+                  </div>
+
+                  <div className="flo-configurator__feel-options">
+                    {[
+                      ["FIRMER", "12"],
+                      ["BALANCED", "36"],
+                      ["MORE FLEX", "48"],
+                    ].map(([label, value]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={
+                          holes === value
+                            ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
+                            : "flo-configurator__feel-option"
+                        }
+                        onClick={() =>
+                          selectOption("HOLES", value)
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <small>
+                    Fewer holes increase face
+                    stiffness. 36 is the FLO
+                    baseline, while higher hole
+                    counts make the face more
+                    flexible.
+                  </small>
+                </div>
+
+                <div className="flo-configurator__feel-control">
+                  <div className="flo-configurator__feel-head">
+                    <div>
+                      <span>INTERNAL FEEL</span>
+                      <strong>
+                        {internalTechnology ||
+                          "STANDARD"}
+                      </strong>
+                    </div>
+
+                    <p>
+                      Select the internal FLO
+                      technology that best matches
+                      the sensation you want.
+                    </p>
+                  </div>
+
+                  <div className="flo-configurator__feel-options flo-configurator__feel-options--four">
+                    {[
+                      ["NEUTRAL", "Standard"],
+                      ["SWEET SPOT", "FLO Core"],
+                      ["OUTPUT", "FLO Air"],
+                      ["COMFORT", "FLO Shock"],
+                    ].map(([label, value]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={
+                          internalTechnology === value
+                            ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
+                            : "flo-configurator__feel-option"
+                        }
+                        onClick={() =>
+                          selectOption(
+                            "INTERNAL",
+                            value,
+                          )
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <small>
+                    FLO Core widens forgiveness,
+                    FLO Air is output-led, FLO Shock
+                    adds comfort, and Standard stays
+                    neutral.
+                  </small>
+                </div>
+
+                <div className="flo-configurator__feel-control">
+                  <div className="flo-configurator__feel-head">
+                    <div>
+                      <span>SPIN SUPPORT</span>
+                      <strong>
+                        {texture === "3DX Spin"
+                          ? "ENHANCED"
+                          : "NEUTRAL"}
+                      </strong>
+                    </div>
+
+                    <p>
+                      Adds or removes the FLO 3DX
+                      spin-support texture.
+                    </p>
+                  </div>
+
+                  <div className="flo-configurator__feel-options">
+                    {optionsFor("TEXTURE").map(
+                      (option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={
+                            texture === option.name
+                              ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
+                              : "flo-configurator__feel-option"
+                          }
+                          onClick={() =>
+                            selectOption(
+                              "TEXTURE",
+                              option.name,
+                            )
+                          }
+                        >
+                          {option.name === "3DX Spin"
+                            ? "ENHANCED"
+                            : "NEUTRAL"}
+                        </button>
+                      ),
+                    )}
+                  </div>
+
+                  <small>
+                    3DX Spin adds spin support.
+                    {finish === "Sanded"
+                      ? " 3D texture is unavailable with the Sanded finish."
+                      : " Smooth remains neutral."}
+                  </small>
+                </div>
+              </div>
+
+              <div
+                className={
+                  dnaChangeCount > 0
+                    ? "flo-configurator__dna-status flo-configurator__dna-status--changed"
+                    : "flo-configurator__dna-status"
+                }
+              >
+                <span>DNA</span>
+                <strong>
+                  {dnaChangeCount === 0
+                    ? "DNA BUILD UNCHANGED"
+                    : dnaChangeCount === 1
+                      ? "1 CHANGE FROM YOUR DNA"
+                      : `${dnaChangeCount} CHANGES FROM YOUR DNA`}
+                </strong>
+              </div>
+            </section>
+          )}
+
+          {currentStage === 4 && (
+            <section className="flo-configurator__stage-content">
+              <p className="flo-configurator__eyebrow">
+                LOOK
+              </p>
+
+              <h2>MAKE IT YOURS.</h2>
+
+              <p className="flo-configurator__intro">
+                The performance build stays intact
+                while you define the visual finish
+                of your racket.
+              </p>
+
+              <div className="flo-configurator__face-switch">
+                <button
+                  type="button"
+                  className={
+                    activeFace === "A"
+                      ? "flo-configurator__face-button flo-configurator__face-button--active"
+                      : "flo-configurator__face-button"
+                  }
+                  onClick={() => setActiveFace("A")}
+                >
+                  <span>FACE</span>
+                  <strong>A</strong>
+                </button>
+
+                <button
+                  type="button"
+                  className={
+                    activeFace === "B"
+                      ? "flo-configurator__face-button flo-configurator__face-button--active"
+                      : "flo-configurator__face-button"
+                  }
+                  onClick={() => setActiveFace("B")}
+                >
+                  <span>FACE</span>
+                  <strong>B</strong>
+                </button>
+              </div>
+
+              <div className="flo-configurator__look-section">
+                <div className="flo-configurator__look-head">
+                  <span>FINISH</span>
+                  <strong>{finish || "SELECT"}</strong>
+                </div>
+
+                <div className="flo-configurator__choices">
+                  {optionsFor("FINISH").map(
+                    (option) => {
+                      const selected =
+                        finish === option.name;
+
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={
+                            selected
+                              ? "flo-configurator__choice flo-configurator__choice--selected"
+                              : "flo-configurator__choice"
+                          }
+                          aria-pressed={selected}
+                          onClick={() =>
+                            selectOption(
+                              "FINISH",
+                              option.name,
+                            )
+                          }
+                        >
+                          {option.name}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+
+                <p>
+                  Finish changes the visual surface
+                  and how light reflects from the
+                  racket.
+                </p>
+              </div>
+
+              <div className="flo-configurator__look-section">
+                <div className="flo-configurator__look-head">
+                  <span>TEXTURE</span>
+                  <strong>{texture || "SELECT"}</strong>
+                </div>
+
+                <div className="flo-configurator__choices">
+                  {optionsFor("TEXTURE").map(
+                    (option) => {
+                      const selected =
+                        texture === option.name;
+
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={
+                            selected
+                              ? "flo-configurator__choice flo-configurator__choice--selected"
+                              : "flo-configurator__choice"
+                          }
+                          aria-pressed={selected}
+                          onClick={() =>
+                            selectOption(
+                              "TEXTURE",
+                              option.name,
+                            )
+                          }
+                        >
+                          {option.name}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+
+                <p>
+                  {finish === "Sanded"
+                    ? "3D texture is unavailable with Sanded finish."
+                    : "Texture updates the racket surface while keeping the technical build connected."}
+                </p>
+              </div>
+
+              <div className="flo-configurator__look-summary">
+                <div>
+                  <span>VIEWING</span>
+                  <strong>FACE {activeFace}</strong>
+                </div>
+
+                <div>
+                  <span>FINISH</span>
+                  <strong>{finish || "—"}</strong>
+                </div>
+
+                <div>
+                  <span>TEXTURE</span>
+                  <strong>{texture || "—"}</strong>
+                </div>
+              </div>
+
+              <div className="flo-configurator__coming-layer">
+                <span>COMING WITH PRODUCTION ASSETS</span>
+                <p>
+                  Base colour, Face A graphics,
+                  Face B graphics, frame colour,
+                  FLO logo, grip, strap and the
+                  final 3D-pattern library will
+                  appear here once their real visual
+                  assets are connected to the
+                  configurator library.
+                </p>
+              </div>
+            </section>
+          )}
+
+          {currentStage === 5 && (
+            <section className="flo-configurator__stage-content">
+              <p className="flo-configurator__eyebrow">
+                YOUR FLO
+              </p>
+
+              <h2>READY.</h2>
+
+              <p className="flo-configurator__intro">
+                This is your current racket build.
+                Review every specification before it
+                moves into the order and production
+                flow.
+              </p>
+
+              <div
+                className={
+                  dnaChangeCount > 0
+                    ? "flo-configurator__dna-status flo-configurator__dna-status--changed"
+                    : "flo-configurator__dna-status"
+                }
+              >
+                <span>DNA</span>
+                <strong>
+                  {dnaChangeCount === 0
+                    ? "ORIGINAL DNA BUILD"
+                    : dnaChangeCount === 1
+                      ? "1 CHANGE FROM YOUR DNA"
+                      : `${dnaChangeCount} CHANGES FROM YOUR DNA`}
+                </strong>
+              </div>
+
+              <div className="flo-configurator__specs">
+                {specs.map(([label, value]) => (
+                  <div
+                    className="flo-configurator__spec"
+                    key={label}
+                  >
+                    <span>{label}</span>
+                    <strong>{value || "—"}</strong>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flo-configurator__build-code-card">
+                <span>BUILD CODE</span>
+                <strong>{build.buildCode}</strong>
+              </div>
+
+              {readyState === "ready" && (
+                <div className="flo-configurator__ready-card">
+                  <span>BUILD STATUS</span>
+                  <strong>READY TO ORDER</strong>
+                  <p>
+                    Your FLO specification is confirmed
+                    and ready for the Shopify order
+                    handoff.
+                  </p>
+                </div>
+              )}
+
+              {readyState === "error" && (
+                <div
+                  className="flo-configurator__ready-error"
+                  role="alert"
+                >
+                  {readyError ||
+                    "Your FLO could not be confirmed."}
+                </div>
+              )}
+            </section>
+          )}
 
           <div
             className={`flo-configurator__save-status flo-configurator__save-status--${saveState}`}
@@ -479,13 +1464,48 @@ export default function FloConfigurator() {
             )}
           </div>
 
-          <button
-            type="button"
-            className="flo-configurator__continue"
-          >
-            CONTINUE
-            <span aria-hidden="true">→</span>
-          </button>
+          {currentStage < 5 ? (
+            <button
+              type="button"
+              className="flo-configurator__continue"
+              onClick={() =>
+                setCurrentStage((stage) =>
+                  Math.min(stage + 1, 5),
+                )
+              }
+            >
+              CONTINUE
+              <span aria-hidden="true">→</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={
+                readyState === "ready"
+                  ? "flo-configurator__continue flo-configurator__continue--ready"
+                  : "flo-configurator__continue"
+              }
+              disabled={
+                readyState === "confirming" ||
+                readyState === "ready" ||
+                saveState === "saving"
+              }
+              onClick={() =>
+                void confirmBuildReady()
+              }
+            >
+              {readyState === "confirming"
+                ? "CONFIRMING YOUR FLO..."
+                : readyState === "ready"
+                  ? "YOUR FLO IS READY"
+                  : "CONFIRM MY FLO"}
+              <span aria-hidden="true">
+                {readyState === "ready"
+                  ? "✓"
+                  : "→"}
+              </span>
+            </button>
+          )}
         </aside>
       </div>
 
@@ -629,6 +1649,57 @@ export default function FloConfigurator() {
           background: #fff;
         }
 
+        .flo-configurator__stages {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          margin: -18px 0 34px;
+          border-top: 1px solid rgba(0,0,0,.12);
+          border-bottom: 1px solid rgba(0,0,0,.12);
+        }
+
+        .flo-configurator__stage-nav {
+          appearance: none;
+          min-width: 0;
+          padding: 13px 8px 12px;
+          display: grid;
+          gap: 4px;
+          border: 0;
+          border-right: 1px solid rgba(0,0,0,.09);
+          background: transparent;
+          color: inherit;
+          text-align: left;
+          cursor: pointer;
+          opacity: .34;
+        }
+
+        .flo-configurator__stage-nav:last-child {
+          border-right: 0;
+        }
+
+        .flo-configurator__stage-nav span {
+          font-size: 8px;
+          font-weight: 700;
+          letter-spacing: .08em;
+        }
+
+        .flo-configurator__stage-nav strong {
+          overflow: hidden;
+          font-size: 8px;
+          font-weight: 700;
+          letter-spacing: .045em;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .flo-configurator__stage-nav--active {
+          color: var(--flo-orange);
+          opacity: 1;
+        }
+
+        .flo-configurator__stage-nav--complete {
+          opacity: .68;
+        }
+
         .flo-configurator__eyebrow {
           margin: 0 0 14px;
           color: var(--flo-orange);
@@ -729,6 +1800,58 @@ export default function FloConfigurator() {
           color: var(--flo-orange);
         }
 
+        .flo-configurator__continue:disabled {
+          cursor: default;
+          opacity: .7;
+        }
+
+        .flo-configurator__continue--ready {
+          background: var(--flo-orange);
+          color: var(--flo-black);
+        }
+
+        .flo-configurator__continue--ready span {
+          color: var(--flo-black);
+        }
+
+        .flo-configurator__ready-card {
+          margin-top: 18px;
+          padding: 18px;
+          border: 1px solid var(--flo-orange);
+          background: rgba(255,140,0,.07);
+        }
+
+        .flo-configurator__ready-card span {
+          display: block;
+          margin-bottom: 7px;
+          color: var(--flo-orange);
+          font-size: 8px;
+          font-weight: 800;
+          letter-spacing: .11em;
+        }
+
+        .flo-configurator__ready-card strong {
+          display: block;
+          font-size: 13px;
+          letter-spacing: .04em;
+        }
+
+        .flo-configurator__ready-card p {
+          margin: 9px 0 0;
+          font-size: 10px;
+          line-height: 1.55;
+          opacity: .58;
+        }
+
+        .flo-configurator__ready-error {
+          margin-top: 18px;
+          padding: 14px;
+          border: 1px solid #b42318;
+          color: #b42318;
+          font-size: 9px;
+          line-height: 1.5;
+        }
+
         @media (max-width: 800px) {
           .flo-configurator__topbar {
             min-height: 64px;
@@ -753,7 +1876,418 @@ export default function FloConfigurator() {
           .flo-configurator__continue {
             margin-top: 34px;
           }
+
+          .flo-configurator__dna-hero {
+            grid-template-columns: 1fr;
+          }
+
+          .flo-configurator__dna-hero > div {
+            border-right: 0;
+            border-bottom: 1px solid rgba(0,0,0,.1);
+          }
+
+          .flo-configurator__dna-hero > div:last-child {
+            border-bottom: 0;
+          }
         }
+        .flo-configurator__stage-content {
+          width: 100%;
+          animation: floStageIn 180ms ease;
+        }
+
+        @keyframes floStageIn {
+          from {
+            opacity: 0;
+            transform: translateY(5px);
+          }
+
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .flo-configurator__dna-hero {
+          margin-top: 30px;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          border-top: 1px solid rgba(0,0,0,.14);
+          border-bottom: 1px solid rgba(0,0,0,.14);
+        }
+
+        .flo-configurator__dna-hero > div {
+          min-width: 0;
+          padding: 18px 14px;
+          border-right: 1px solid rgba(0,0,0,.1);
+        }
+
+        .flo-configurator__dna-hero > div:last-child {
+          border-right: 0;
+        }
+
+        .flo-configurator__dna-hero span,
+        .flo-configurator__foundation-spec span,
+        .flo-configurator__reasoning > span,
+        .flo-configurator__feel-grid article > span,
+        .flo-configurator__look-current span,
+        .flo-configurator__coming-layer > span,
+        .flo-configurator__build-code-card span {
+          display: block;
+          margin-bottom: 7px;
+          font-size: 8px;
+          font-weight: 700;
+          letter-spacing: .1em;
+          text-transform: uppercase;
+          opacity: .43;
+        }
+
+        .flo-configurator__dna-hero strong {
+          display: block;
+          overflow-wrap: anywhere;
+          font-size: 12px;
+          line-height: 1.3;
+          text-transform: uppercase;
+        }
+
+        .flo-configurator__dna-foundation {
+          margin-top: 24px;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          border-top: 1px solid rgba(0,0,0,.1);
+        }
+
+        .flo-configurator__foundation-spec {
+          min-height: 58px;
+          padding: 13px 0;
+          border-bottom: 1px solid rgba(0,0,0,.1);
+        }
+
+        .flo-configurator__foundation-spec:nth-child(odd) {
+          padding-right: 16px;
+          border-right: 1px solid rgba(0,0,0,.1);
+        }
+
+        .flo-configurator__foundation-spec:nth-child(even) {
+          padding-left: 16px;
+        }
+
+        .flo-configurator__foundation-spec strong {
+          font-size: 11px;
+          text-transform: uppercase;
+        }
+
+        .flo-configurator__reasoning,
+        .flo-configurator__coming-layer {
+          margin-top: 26px;
+          padding: 18px;
+          border: 1px solid rgba(0,0,0,.11);
+          background: #f8f8f5;
+        }
+
+        .flo-configurator__reasoning p,
+        .flo-configurator__coming-layer p {
+          margin: 0;
+          font-size: 12px;
+          line-height: 1.65;
+          opacity: .68;
+        }
+
+        .flo-configurator__feel-controls {
+          margin-top: 30px;
+          display: grid;
+          gap: 12px;
+        }
+
+        .flo-configurator__feel-control {
+          padding: 18px;
+          border: 1px solid rgba(0,0,0,.11);
+          background: #fff;
+        }
+
+        .flo-configurator__feel-head {
+          display: grid;
+          grid-template-columns: minmax(120px, .7fr) 1.3fr;
+          gap: 18px;
+          align-items: start;
+        }
+
+        .flo-configurator__feel-head span {
+          display: block;
+          margin-bottom: 6px;
+          font-size: 8px;
+          font-weight: 700;
+          letter-spacing: .1em;
+          opacity: .43;
+        }
+
+        .flo-configurator__feel-head strong {
+          font-size: 12px;
+          letter-spacing: .025em;
+        }
+
+        .flo-configurator__feel-head p {
+          margin: 0;
+          font-size: 10px;
+          line-height: 1.5;
+          opacity: .5;
+        }
+
+        .flo-configurator__feel-options {
+          margin-top: 15px;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 6px;
+        }
+
+        .flo-configurator__feel-options--four {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .flo-configurator__feel-option {
+          appearance: none;
+          min-height: 38px;
+          padding: 8px 9px;
+          border: 1px solid rgba(0,0,0,.14);
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          font-size: 8px;
+          font-weight: 700;
+          letter-spacing: .055em;
+          cursor: pointer;
+          transition:
+            background 150ms ease,
+            border-color 150ms ease,
+            color 150ms ease;
+        }
+
+        .flo-configurator__feel-option:hover {
+          border-color: rgba(0,0,0,.5);
+        }
+
+        .flo-configurator__feel-option--selected {
+          border-color: var(--flo-black);
+          background: var(--flo-black);
+          color: var(--flo-white);
+        }
+
+        .flo-configurator__feel-control small {
+          display: block;
+          margin-top: 12px;
+          font-size: 9px;
+          line-height: 1.55;
+          opacity: .48;
+        }
+
+        .flo-configurator__feel-grid {
+          margin-top: 30px;
+          display: grid;
+          gap: 10px;
+        }
+
+        .flo-configurator__feel-grid article {
+          padding: 17px;
+          border: 1px solid rgba(0,0,0,.11);
+        }
+
+        .flo-configurator__feel-grid article strong {
+          display: block;
+          margin-bottom: 8px;
+          font-size: 13px;
+          text-transform: uppercase;
+        }
+
+        .flo-configurator__feel-grid article p {
+          margin: 0;
+          font-size: 11px;
+          line-height: 1.55;
+          opacity: .56;
+        }
+
+        .flo-configurator__face-switch {
+          margin-top: 30px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+
+        .flo-configurator__face-button {
+          appearance: none;
+          min-height: 58px;
+          padding: 12px 14px;
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          border: 1px solid rgba(0,0,0,.13);
+          background: transparent;
+          color: inherit;
+          cursor: pointer;
+        }
+
+        .flo-configurator__face-button span {
+          font-size: 8px;
+          font-weight: 700;
+          letter-spacing: .1em;
+          opacity: .42;
+        }
+
+        .flo-configurator__face-button strong {
+          font-size: 22px;
+          line-height: 1;
+        }
+
+        .flo-configurator__face-button--active {
+          border-color: var(--flo-black);
+          background: var(--flo-black);
+          color: var(--flo-white);
+        }
+
+        .flo-configurator__face-button--active span {
+          color: var(--flo-orange);
+          opacity: 1;
+        }
+
+        .flo-configurator__look-section {
+          margin-top: 22px;
+          padding-top: 18px;
+          border-top: 1px solid rgba(0,0,0,.12);
+        }
+
+        .flo-configurator__look-head {
+          margin-bottom: 12px;
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 18px;
+        }
+
+        .flo-configurator__look-head span {
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: .1em;
+          opacity: .45;
+        }
+
+        .flo-configurator__look-head strong {
+          font-size: 10px;
+          text-transform: uppercase;
+        }
+
+        .flo-configurator__look-section > p {
+          margin: 11px 0 0;
+          font-size: 9px;
+          line-height: 1.55;
+          opacity: .46;
+        }
+
+        .flo-configurator__look-summary {
+          margin-top: 26px;
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          border-top: 1px solid rgba(0,0,0,.12);
+          border-bottom: 1px solid rgba(0,0,0,.12);
+        }
+
+        .flo-configurator__look-summary > div {
+          min-width: 0;
+          padding: 14px 10px;
+          border-right: 1px solid rgba(0,0,0,.09);
+        }
+
+        .flo-configurator__look-summary > div:last-child {
+          border-right: 0;
+        }
+
+        .flo-configurator__look-summary span {
+          display: block;
+          margin-bottom: 6px;
+          font-size: 8px;
+          font-weight: 700;
+          letter-spacing: .09em;
+          opacity: .4;
+        }
+
+        .flo-configurator__look-summary strong {
+          display: block;
+          overflow-wrap: anywhere;
+          font-size: 10px;
+          text-transform: uppercase;
+        }
+
+        .flo-configurator__look-current {
+          margin-top: 30px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          border-top: 1px solid rgba(0,0,0,.12);
+          border-bottom: 1px solid rgba(0,0,0,.12);
+        }
+
+        .flo-configurator__look-current > div {
+          padding: 18px 14px;
+        }
+
+        .flo-configurator__look-current > div:first-child {
+          border-right: 1px solid rgba(0,0,0,.1);
+        }
+
+        .flo-configurator__look-current strong {
+          font-size: 12px;
+          text-transform: uppercase;
+        }
+
+        .flo-configurator__build-code-card {
+          margin-top: 26px;
+          padding: 18px;
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 20px;
+          border: 1px solid rgba(255,140,0,.34);
+          background: rgba(255,140,0,.05);
+        }
+
+        .flo-configurator__build-code-card span {
+          margin: 0;
+          color: var(--flo-orange);
+          opacity: 1;
+        }
+
+        .flo-configurator__build-code-card strong {
+          font-size: 12px;
+          letter-spacing: .08em;
+        }
+
+        .flo-configurator__dna-status {
+          margin-top: 24px;
+          min-height: 42px;
+          padding: 0 14px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 18px;
+          border: 1px solid rgba(0,0,0,.12);
+          background: #f8f8f5;
+        }
+
+        .flo-configurator__dna-status span {
+          color: var(--flo-orange);
+          font-size: 9px;
+          font-weight: 800;
+          letter-spacing: .12em;
+        }
+
+        .flo-configurator__dna-status strong {
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: .08em;
+          text-align: right;
+        }
+
+        .flo-configurator__dna-status--changed {
+          border-color: rgba(255,140,0,.38);
+          background: rgba(255,140,0,.055);
+        }
+
         .flo-configurator__controls {
           display: grid;
           gap: 24px;
