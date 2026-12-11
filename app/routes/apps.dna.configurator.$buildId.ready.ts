@@ -106,6 +106,22 @@ export async function action({
     );
   }
 
+  const variantId =
+    process.env.FLO_DNA_VARIANT_ID;
+
+  if (!variantId) {
+    return Response.json(
+      {
+        ok: false,
+        error:
+          "FLO DNA Shopify variant is not configured.",
+      },
+      {
+        status: 500,
+      },
+    );
+  }
+
   const updated =
     await prisma.configuratorBuild.update({
       where: {
@@ -125,5 +141,13 @@ export async function action({
   return Response.json({
     ok: true,
     build: updated,
+    cart: {
+      variantId,
+      quantity: 1,
+      properties: {
+        _flo_build_id: updated.id,
+        _flo_build_code: updated.buildCode,
+      },
+    },
   });
 }

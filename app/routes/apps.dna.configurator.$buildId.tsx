@@ -542,6 +542,14 @@ export default function FloConfigurator() {
         build?: {
           status?: string;
         };
+        cart?: {
+          variantId?: string;
+          quantity?: number;
+          properties?: Record<
+            string,
+            string
+          >;
+        };
       };
 
       if (
@@ -556,7 +564,69 @@ export default function FloConfigurator() {
         );
       }
 
+      if (
+        !result.cart?.variantId ||
+        !result.cart.properties
+      ) {
+        throw new Error(
+          "Your FLO is ready, but the Shopify cart could not be prepared.",
+        );
+      }
+
+      const shopifyRoot =
+        (
+          window as typeof window & {
+            Shopify?: {
+              routes?: {
+                root?: string;
+              };
+            };
+          }
+        ).Shopify?.routes?.root ?? "/";
+
+      const cartResponse = await fetch(
+        `${shopifyRoot}cart/add.js`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+          credentials: "same-origin",
+          body: JSON.stringify({
+            items: [
+              {
+                id: Number(
+                  result.cart.variantId,
+                ),
+                quantity:
+                  result.cart.quantity ?? 1,
+                properties:
+                  result.cart.properties,
+              },
+            ],
+          }),
+        },
+      );
+
+      if (!cartResponse.ok) {
+        const cartError =
+          await cartResponse
+            .json()
+            .catch(() => null);
+
+        throw new Error(
+          cartError?.description ||
+            cartError?.message ||
+            "Your FLO is ready, but it could not be added to cart.",
+        );
+      }
+
       setReadyState("ready");
+
+      window.location.assign(
+        `${shopifyRoot}cart`,
+      );
     } catch (error) {
       setReadyState("error");
 
