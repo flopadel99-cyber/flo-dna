@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useOutletContext, type LoaderFunctionArgs } from "react-router";
-import type { FloDnaProxyContext } from "./apps.dna";
+import type { LoaderFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -9,14 +8,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function StandaloneConfiguratorEntry() {
-
-  const { shop, pathPrefix } = useOutletContext<FloDnaProxyContext>();
-
-  const proxyPath =
-    shop && pathPrefix
-      ? `https://${shop}${pathPrefix}`
-      : pathPrefix ?? "";
-  const [loading, setLoading] = useState(false);
+const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function startBuild() {
@@ -25,7 +17,7 @@ export default function StandaloneConfiguratorEntry() {
 
     try {
       const response = await fetch(
-        `${proxyPath}/configurator/create`,
+        "/apps/dna/configurator/create",
         {
           method: "POST",
           headers: {
@@ -44,7 +36,7 @@ export default function StandaloneConfiguratorEntry() {
       }
 
       window.location.href =
-        `${proxyPath}/configurator/${data.build.id}`;
+        `/apps/dna/configurator/${data.build.id}`;
     } catch (error) {
       setError(
         error instanceof Error
