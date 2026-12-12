@@ -36,10 +36,6 @@ if (host === "localhost") {
 }
 
 export default defineConfig({
-  base:
-    process.env.NODE_ENV === "production"
-      ? `${process.env.SHOPIFY_APP_URL}/`
-      : "/",
   server: {
     allowedHosts: [host],
     cors: {
