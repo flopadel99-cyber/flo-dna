@@ -9,6 +9,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function StandaloneConfiguratorEntry() {
+
+  const { shop, pathPrefix } = useOutletContext<FloDnaProxyContext>();
+
+  const proxyPath =
+    shop && pathPrefix
+      ? `https://${shop}${pathPrefix}`
+      : pathPrefix ?? "";
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
