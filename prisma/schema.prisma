@@ -66,7 +66,7 @@ model DNATest {
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
-  player             Player              @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  player             Player              @relation(fields: [playerId], references: [id], onDelete: SetNull)
   responses          DNAResponse[]
   engineRuns         EngineRun[]
   optimisations      Optimisation[]
@@ -356,7 +356,7 @@ model Optimisation {
 model ConfiguratorBuild {
   id                     String  @id @default(cuid())
   buildCode              String  @unique
-  playerId               String
+  playerId               String?
   dnaTestId              String?
   sourceRecommendationId String?
 
@@ -389,7 +389,7 @@ model ConfiguratorBuild {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  player               Player          @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  player               Player?         @relation(fields: [playerId], references: [id], onDelete: SetNull)
   dnaTest              DNATest?        @relation(fields: [dnaTestId], references: [id], onDelete: SetNull)
   sourceRecommendation Recommendation? @relation(fields: [sourceRecommendationId], references: [id], onDelete: SetNull)
 
