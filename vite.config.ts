@@ -38,7 +38,7 @@ if (host === "localhost") {
 export default defineConfig({
   base:
     process.env.NODE_ENV === "production"
-      ? "https://flo-dna-web-production.up.railway.app/"
+      ? `${process.env.SHOPIFY_APP_URL}/`
       : "/",
   server: {
     allowedHosts: [host],
