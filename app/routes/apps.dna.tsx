@@ -11,7 +11,6 @@ export async function loader({
   request,
 }: LoaderFunctionArgs) {
   const url = new URL(request.url);
-  console.log("APP PROXY PATH PREFIX:", url.searchParams.get("path_prefix"));
 
   await authenticate.public.appProxy(request);
 

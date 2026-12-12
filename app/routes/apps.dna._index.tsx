@@ -2,8 +2,11 @@ import { useOutletContext } from "react-router";
 import type { FloDnaProxyContext } from "./apps.dna";
 
 export default function FloDnaLanding() {
-  const { pathPrefix } = useOutletContext<FloDnaProxyContext>();
-  const proxyPath = pathPrefix ?? "";
+  const { pathPrefix, shop } = useOutletContext<FloDnaProxyContext>();
+  const proxyPath =
+    shop && pathPrefix
+      ? `https://${shop}${pathPrefix}`
+      : pathPrefix ?? "";
   const cardStyle = {
     flex: "1 1 320px",
     minHeight: "300px",
