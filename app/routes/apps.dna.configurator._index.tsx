@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { LoaderFunctionArgs } from "react-router";
+import { useOutletContext, type LoaderFunctionArgs } from "react-router";
+import type { FloDnaProxyContext } from "./apps.dna";
 import { authenticate } from "../shopify.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
