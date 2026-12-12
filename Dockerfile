@@ -1,6 +1,7 @@
 FROM node:22-alpine AS builder
 
 ARG SHOPIFY_APP_URL
+ENV SHOPIFY_APP_URL=${SHOPIFY_APP_URL}
 
 RUN apk add --no-cache openssl
 
