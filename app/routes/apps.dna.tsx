@@ -28,12 +28,14 @@ export async function loader({
     shop: url.searchParams.get("shop"),
     loggedInCustomerId:
       url.searchParams.get("logged_in_customer_id") || null,
+    pathPrefix: url.searchParams.get("path_prefix"),
   };
 }
 
 export interface FloDnaProxyContext {
   shop: string | null;
   loggedInCustomerId: string | null;
+  pathPrefix: string | null;
 }
 
 export default function FloDnaProxyLayout() {
@@ -41,11 +43,13 @@ export default function FloDnaProxyLayout() {
     appUrl,
     shop,
     loggedInCustomerId,
+    pathPrefix,
   } = useLoaderData<typeof loader>();
 
   const context: FloDnaProxyContext = {
     shop,
     loggedInCustomerId,
+    pathPrefix,
   };
 
   return (
