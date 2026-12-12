@@ -17,7 +17,7 @@ export default function StandaloneConfiguratorEntry() {
 
     try {
       const response = await fetch(
-        "/apps/dna/configurator/create",
+        `${proxyPath}/configurator/create`,
         {
           method: "POST",
           headers: {
@@ -36,7 +36,7 @@ export default function StandaloneConfiguratorEntry() {
       }
 
       window.location.href =
-        `/apps/dna/configurator/${data.build.id}`;
+        `${proxyPath}/configurator/${data.build.id}`;
     } catch (error) {
       setError(
         error instanceof Error
