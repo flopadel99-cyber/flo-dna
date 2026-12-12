@@ -1,3 +1,5 @@
+import { AppProxyLink } from "@shopify/shopify-app-react-router/react";
+
 export default function FloDnaLanding() {
   const cardStyle = {
     flex: "1 1 320px",
@@ -122,9 +124,9 @@ export default function FloDnaLanding() {
               </p>
             </div>
 
-            <a href="/apps/dna/test" style={buttonStyle}>
+            <AppProxyLink href="/test" style={buttonStyle}>
               Start DNA Test
-            </a>
+            </AppProxyLink>
           </section>
 
           <section style={cardStyle}>
@@ -165,9 +167,9 @@ export default function FloDnaLanding() {
               </p>
             </div>
 
-            <a href="/apps/dna/configurator" style={buttonStyle}>
+            <AppProxyLink href="/configurator" style={buttonStyle}>
               Open Configurator
-            </a>
+            </AppProxyLink>
           </section>
         </div>
 
