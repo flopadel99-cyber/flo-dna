@@ -205,6 +205,11 @@ export default function FloConfigurator() {
       initialDesignData,
     );
 
+  const designMode =
+    typeof designData.designMode === "string"
+      ? designData.designMode
+      : "CUSTOM";
+
   const [currentStage, setCurrentStage] =
     useState(1);
 
@@ -1422,6 +1427,60 @@ export default function FloConfigurator() {
                   {finish === "Sanded"
                     ? "3D texture is unavailable with Sanded finish."
                     : "Texture updates the racket surface while keeping the technical build connected."}
+                </p>
+              </div>
+
+              <div className="flo-configurator__look-section">
+                <div className="flo-configurator__look-head">
+                  <span>DESIGN ROUTE</span>
+                  <strong>
+                    {designMode === "PREMIUM"
+                      ? "PREMIUM FLO"
+                      : designMode === "TEMPLATE"
+                        ? "DESIGN TEMPLATE"
+                        : "CUSTOM"}
+                  </strong>
+                </div>
+
+                <div className="flo-configurator__choices">
+                  {[
+                    ["CUSTOM", "CUSTOM"],
+                    ["DESIGN TEMPLATE", "TEMPLATE"],
+                    ["PREMIUM FLO", "PREMIUM"],
+                  ].map(([label, value]) => {
+                    const selected =
+                      designMode === value;
+
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        className={
+                          selected
+                            ? "flo-configurator__choice flo-configurator__choice--selected"
+                            : "flo-configurator__choice"
+                        }
+                        aria-pressed={selected}
+                        onClick={() =>
+                          saveDesignPatch({
+                            designMode: value,
+                            premiumDesign:
+                              value === "PREMIUM",
+                          })
+                        }
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p>
+                  {designMode === "PREMIUM"
+                    ? "Premium FLO uses the permanent FLO premium visual package. Only the technical construction changes between rackets."
+                    : designMode === "TEMPLATE"
+                      ? "Choose from FLO face-design templates, then customise the permitted colours and details."
+                      : "Build the visual design freely using face, neck, accent and text colours."}
                 </p>
               </div>
 
