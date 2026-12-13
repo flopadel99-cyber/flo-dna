@@ -289,6 +289,70 @@ export default function FloConfigurator() {
       ? designColors.text
       : "#111111";
 
+  const faceColor =
+    typeof designColors.face === "string"
+      ? designColors.face
+      : "#111111";
+
+  const neckColor =
+    typeof designColors.neck === "string"
+      ? designColors.neck
+      : "#111111";
+
+  const accentsColor =
+    typeof designColors.accents === "string"
+      ? designColors.accents
+      : "#ff8c00";
+
+  const textColor =
+    typeof designColors.text === "string"
+      ? designColors.text
+      : "#ffffff";
+
+  const selectedColorPreset =
+    typeof designData.colorPreset === "string"
+      ? designData.colorPreset
+      : null;
+
+  const colorPresets = [
+    {
+      name: "FLO CORE",
+      colors: {
+        face: "#111111",
+        neck: "#111111",
+        accents: "#ff8c00",
+        text: "#ffffff",
+      },
+    },
+    {
+      name: "WHITE HEAT",
+      colors: {
+        face: "#ffffff",
+        neck: "#111111",
+        accents: "#ff8c00",
+        text: "#111111",
+      },
+    },
+    {
+      name: "ORANGE CORE",
+      colors: {
+        face: "#ff8c00",
+        neck: "#111111",
+        accents: "#ffffff",
+        text: "#111111",
+      },
+    },
+    {
+      name: "STEALTH",
+      colors: {
+        face: "#111111",
+        neck: "#111111",
+        accents: "#444444",
+        text: "#ffffff",
+      },
+    },
+  ];
+
   const [currentStage, setCurrentStage] =
     useState(1);
 
@@ -367,6 +431,33 @@ export default function FloConfigurator() {
 
       return true;
     });
+
+  function updateDesignColor(
+    zone: "face" | "neck" | "accents" | "text",
+    value: string,
+  ) {
+    saveDesignPatch({
+      colorPreset: null,
+      colors: {
+        [zone]: value,
+      },
+    });
+  }
+
+  function applyColorPreset(
+    name: string,
+    colors: {
+      face: string;
+      neck: string;
+      accents: string;
+      text: string;
+    },
+  ) {
+    saveDesignPatch({
+      colorPreset: name,
+      colors,
+    });
+  }
 
   useEffect(() => {
     if (currentStage !== 4) {
@@ -1163,7 +1254,7 @@ export default function FloConfigurator() {
               {stages[currentStage - 1]}
             </p>
             <span>
-              DRAG TO ROTATE · SCROLL TO ZOOM
+              DRAG TO ROTATE · FULL RACKET VIEW
             </span>
           </div>
         </section>
@@ -1753,6 +1844,181 @@ export default function FloConfigurator() {
 
               <div className="flo-configurator__look-section">
                 <div className="flo-configurator__look-head">
+                  <span>COLOURS</span>
+                  <strong>CUSTOMISE</strong>
+                </div>
+
+                <p>
+                  Choose a FLO preset or customise each
+                  approved colour zone individually.
+                  These colour choices affect the artwork
+                  only and do not change the technical
+                  racket build.
+                </p>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns:
+                      "repeat(auto-fit, minmax(145px, 1fr))",
+                    gap: "10px",
+                    marginTop: "18px",
+                  }}
+                >
+                  {colorPresets.map((preset) => {
+                    const selected =
+                      selectedColorPreset ===
+                      preset.name;
+
+                    return (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        className={
+                          selected
+                            ? "flo-configurator__choice flo-configurator__choice--selected"
+                            : "flo-configurator__choice"
+                        }
+                        aria-pressed={selected}
+                        onClick={() =>
+                          applyColorPreset(
+                            preset.name,
+                            preset.colors,
+                          )
+                        }
+                        style={{
+                          minHeight: "84px",
+                        }}
+                      >
+                        <span
+                          style={{
+                            display: "flex",
+                            justifyContent: "center",
+                            gap: "4px",
+                            marginBottom: "9px",
+                          }}
+                        >
+                          {[
+                            preset.colors.face,
+                            preset.colors.neck,
+                            preset.colors.accents,
+                            preset.colors.text,
+                          ].map((color, index) => (
+                            <span
+                              key={`${preset.name}-${index}`}
+                              style={{
+                                width: "18px",
+                                height: "18px",
+                                borderRadius: "50%",
+                                background: color,
+                                border:
+                                  "1px solid rgba(0,0,0,.2)",
+                              }}
+                            />
+                          ))}
+                        </span>
+
+                        {preset.name}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns:
+                      "repeat(auto-fit, minmax(180px, 1fr))",
+                    gap: "12px",
+                    marginTop: "20px",
+                  }}
+                >
+                  {[
+                    ["FACE", "face", faceColor],
+                    ["NECK", "neck", neckColor],
+                    [
+                      "ACCENTS",
+                      "accents",
+                      accentsColor,
+                    ],
+                    ["TEXT", "text", textColor],
+                  ].map(([label, zone, value]) => (
+                    <label
+                      key={zone}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent:
+                          "space-between",
+                        gap: "12px",
+                        padding: "12px 14px",
+                        border:
+                          "1px solid rgba(0,0,0,.15)",
+                        background: "#f7f7f4",
+                      }}
+                    >
+                      <span>
+                        <strong
+                          style={{
+                            display: "block",
+                            fontSize: "12px",
+                          }}
+                        >
+                          {label}
+                        </strong>
+
+                        <small
+                          style={{
+                            opacity: 0.55,
+                            textTransform:
+                              "uppercase",
+                          }}
+                        >
+                          {value}
+                        </small>
+                      </span>
+
+                      <input
+                        type="color"
+                        aria-label={`${label} colour`}
+                        value={value}
+                        onChange={(event) =>
+                          updateDesignColor(
+                            zone as
+                              | "face"
+                              | "neck"
+                              | "accents"
+                              | "text",
+                            event.target.value,
+                          )
+                        }
+                        style={{
+                          width: "44px",
+                          height: "44px",
+                          padding: "2px",
+                          border:
+                            "1px solid rgba(0,0,0,.2)",
+                          background: "#ffffff",
+                          cursor: "pointer",
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                <p
+                  style={{
+                    marginTop: "12px",
+                    opacity: 0.6,
+                  }}
+                >
+                  Your signature uses the Text colour
+                  automatically.
+                </p>
+              </div>
+
+              <div className="flo-configurator__look-section">
+                <div className="flo-configurator__look-head">
                   <span>PREMIUM FLO FINISH</span>
                   <strong>INCLUDED</strong>
                 </div>
@@ -2071,16 +2337,19 @@ export default function FloConfigurator() {
         }
 
         .flo-configurator__layout {
-          min-height: calc(100vh - 76px);
+          height: calc(100dvh - 76px);
+          min-height: 0;
           display: grid;
           grid-template-columns:
             minmax(0, 1.65fr)
             minmax(360px, .75fr);
+          overflow: hidden;
         }
 
         .flo-configurator__stage {
           position: relative;
-          min-height: 690px;
+          height: 100%;
+          min-height: 0;
           display: grid;
           place-items: center;
           background:
@@ -2155,6 +2424,10 @@ export default function FloConfigurator() {
           padding: clamp(34px, 5vw, 70px);
           display: flex;
           flex-direction: column;
+          height: 100%;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
           border-left: 1px solid rgba(0,0,0,.15);
           background: #fff;
         }
@@ -2369,15 +2642,26 @@ export default function FloConfigurator() {
           }
 
           .flo-configurator__layout {
-            display: block;
+            display: grid;
+            grid-template-columns: 1fr;
+            grid-template-rows:
+              minmax(250px, 44dvh)
+              minmax(0, 1fr);
+            height: calc(100dvh - 64px);
             min-height: 0;
+            overflow: hidden;
           }
 
           .flo-configurator__stage {
-            min-height: 58vh;
+            height: 100%;
+            min-height: 0;
           }
 
           .flo-configurator__panel {
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
             padding: 34px 20px;
             border-left: 0;
             border-top: 1px solid rgba(0,0,0,.15);

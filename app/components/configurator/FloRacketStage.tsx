@@ -119,7 +119,7 @@ export default function FloRacketStage({
     >
       <Canvas
         camera={{
-          position: [0, 0.05, 6.2],
+          position: [0, 0.05, 8.4],
           fov: 34,
         }}
         dpr={[1, 1.75]}
@@ -162,6 +162,7 @@ export default function FloRacketStage({
         <OrbitControls
           makeDefault
           enablePan={false}
+          enableZoom={false}
           enableDamping
           dampingFactor={0.07}
           minDistance={4.4}
