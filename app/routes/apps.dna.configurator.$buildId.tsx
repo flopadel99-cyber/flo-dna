@@ -284,30 +284,122 @@ export default function FloConfigurator() {
         >)
       : {};
 
+  const pantonePalette = [
+    {
+      label: "Black",
+      code: "PANTONE Black C",
+      preview: "#2D2926",
+    },
+    {
+      label: "Charcoal",
+      code: "PANTONE Cool Gray 11 C",
+      preview: "#53565A",
+    },
+    {
+      label: "Gray",
+      code: "PANTONE Cool Gray 7 C",
+      preview: "#97999B",
+    },
+    {
+      label: "Light Gray",
+      code: "PANTONE Cool Gray 1 C",
+      preview: "#D9D9D6",
+    },
+    {
+      label: "Red",
+      code: "PANTONE 186 C",
+      preview: "#C8102E",
+    },
+    {
+      label: "Orange",
+      code: "PANTONE Orange 021 C",
+      preview: "#FE5000",
+    },
+    {
+      label: "Yellow",
+      code: "PANTONE 123 C",
+      preview: "#FFC72C",
+    },
+    {
+      label: "Lime",
+      code: "PANTONE 375 C",
+      preview: "#97D700",
+    },
+    {
+      label: "Green",
+      code: "PANTONE 354 C",
+      preview: "#00B140",
+    },
+    {
+      label: "Teal",
+      code: "PANTONE 320 C",
+      preview: "#009CA6",
+    },
+    {
+      label: "Cyan",
+      code: "PANTONE Process Blue C",
+      preview: "#0085CA",
+    },
+    {
+      label: "Blue",
+      code: "PANTONE 300 C",
+      preview: "#005EB8",
+    },
+    {
+      label: "Royal Blue",
+      code: "PANTONE 286 C",
+      preview: "#0033A0",
+    },
+    {
+      label: "Purple",
+      code: "PANTONE 2685 C",
+      preview: "#330072",
+    },
+    {
+      label: "Pink",
+      code: "PANTONE 219 C",
+      preview: "#DA1884",
+    },
+  ];
+
+  const pantoneHex = (code: string) =>
+    pantonePalette.find(
+      (color) => color.code === code,
+    )?.preview ?? "#2D2926";
+
+  const resolvePantone = (
+    value: unknown,
+    fallback: string,
+  ) =>
+    typeof value === "string" &&
+    pantonePalette.some(
+      (color) => color.code === value,
+    )
+      ? value
+      : fallback;
+
+  const facePantone = resolvePantone(
+    designColors.face,
+    "PANTONE Black C",
+  );
+
+  const neckPantone = resolvePantone(
+    designColors.neck,
+    "PANTONE Black C",
+  );
+
+  const accentsPantone = resolvePantone(
+    designColors.accents,
+    "PANTONE Orange 021 C",
+  );
+
+  const textPantone = resolvePantone(
+    designColors.text,
+    "PANTONE Cool Gray 1 C",
+  );
+
   const signaturePreviewColor =
-    typeof designColors.text === "string"
-      ? designColors.text
-      : "#111111";
-
-  const faceColor =
-    typeof designColors.face === "string"
-      ? designColors.face
-      : "#111111";
-
-  const neckColor =
-    typeof designColors.neck === "string"
-      ? designColors.neck
-      : "#111111";
-
-  const accentsColor =
-    typeof designColors.accents === "string"
-      ? designColors.accents
-      : "#ff8c00";
-
-  const textColor =
-    typeof designColors.text === "string"
-      ? designColors.text
-      : "#ffffff";
+    pantoneHex(textPantone);
 
   const selectedColorPreset =
     typeof designData.colorPreset === "string"
@@ -318,37 +410,37 @@ export default function FloConfigurator() {
     {
       name: "FLO CORE",
       colors: {
-        face: "#111111",
-        neck: "#111111",
-        accents: "#ff8c00",
-        text: "#ffffff",
+        face: "PANTONE Black C",
+        neck: "PANTONE Black C",
+        accents: "PANTONE Orange 021 C",
+        text: "PANTONE Cool Gray 1 C",
       },
     },
     {
       name: "WHITE HEAT",
       colors: {
-        face: "#ffffff",
-        neck: "#111111",
-        accents: "#ff8c00",
-        text: "#111111",
+        face: "PANTONE Cool Gray 1 C",
+        neck: "PANTONE Black C",
+        accents: "PANTONE Orange 021 C",
+        text: "PANTONE Black C",
       },
     },
     {
       name: "ORANGE CORE",
       colors: {
-        face: "#ff8c00",
-        neck: "#111111",
-        accents: "#ffffff",
-        text: "#111111",
+        face: "PANTONE Orange 021 C",
+        neck: "PANTONE Black C",
+        accents: "PANTONE Cool Gray 1 C",
+        text: "PANTONE Black C",
       },
     },
     {
       name: "STEALTH",
       colors: {
-        face: "#111111",
-        neck: "#111111",
-        accents: "#444444",
-        text: "#ffffff",
+        face: "PANTONE Black C",
+        neck: "PANTONE Cool Gray 11 C",
+        accents: "PANTONE Cool Gray 7 C",
+        text: "PANTONE Cool Gray 1 C",
       },
     },
   ];
@@ -1844,16 +1936,16 @@ export default function FloConfigurator() {
 
               <div className="flo-configurator__look-section">
                 <div className="flo-configurator__look-head">
-                  <span>COLOURS</span>
-                  <strong>CUSTOMISE</strong>
+                  <span>PANTONE COLOURS</span>
+                  <strong>SOLID COATED ONLY</strong>
                 </div>
 
                 <p>
-                  Choose a FLO preset or customise each
-                  approved colour zone individually.
-                  These colour choices affect the artwork
-                  only and do not change the technical
-                  racket build.
+                  Every production colour must be selected
+                  from the approved Pantone Solid Coated
+                  palette. Screen colours are previews only.
+                  The Pantone C reference is the production
+                  specification.
                 </p>
 
                 <div
@@ -1886,9 +1978,6 @@ export default function FloConfigurator() {
                             preset.colors,
                           )
                         }
-                        style={{
-                          minHeight: "84px",
-                        }}
                       >
                         <span
                           style={{
@@ -1903,14 +1992,15 @@ export default function FloConfigurator() {
                             preset.colors.neck,
                             preset.colors.accents,
                             preset.colors.text,
-                          ].map((color, index) => (
+                          ].map((code, index) => (
                             <span
                               key={`${preset.name}-${index}`}
                               style={{
                                 width: "18px",
                                 height: "18px",
                                 borderRadius: "50%",
-                                background: color,
+                                background:
+                                  pantoneHex(code),
                                 border:
                                   "1px solid rgba(0,0,0,.2)",
                               }}
@@ -1924,96 +2014,128 @@ export default function FloConfigurator() {
                   })}
                 </div>
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      "repeat(auto-fit, minmax(180px, 1fr))",
-                    gap: "12px",
-                    marginTop: "20px",
-                  }}
-                >
-                  {[
-                    ["FACE", "face", faceColor],
-                    ["NECK", "neck", neckColor],
-                    [
-                      "ACCENTS",
-                      "accents",
-                      accentsColor,
-                    ],
-                    ["TEXT", "text", textColor],
-                  ].map(([label, zone, value]) => (
-                    <label
+                {[
+                  ["FACE", "face", facePantone],
+                  ["NECK", "neck", neckPantone],
+                  [
+                    "ACCENTS",
+                    "accents",
+                    accentsPantone,
+                  ],
+                  ["TEXT", "text", textPantone],
+                ].map(
+                  ([label, zone, selectedPantone]) => (
+                    <div
                       key={zone}
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent:
-                          "space-between",
-                        gap: "12px",
-                        padding: "12px 14px",
-                        border:
-                          "1px solid rgba(0,0,0,.15)",
-                        background: "#f7f7f4",
+                        marginTop: "22px",
+                        paddingTop: "18px",
+                        borderTop:
+                          "1px solid rgba(0,0,0,.1)",
                       }}
                     >
-                      <span>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent:
+                            "space-between",
+                          gap: "12px",
+                          alignItems: "center",
+                          marginBottom: "12px",
+                        }}
+                      >
                         <strong
                           style={{
-                            display: "block",
-                            fontSize: "12px",
+                            fontSize: "11px",
+                            letterSpacing: ".08em",
                           }}
                         >
                           {label}
                         </strong>
 
-                        <small
+                        <span
                           style={{
+                            fontSize: "9px",
                             opacity: 0.55,
-                            textTransform:
-                              "uppercase",
                           }}
                         >
-                          {value}
-                        </small>
-                      </span>
+                          {selectedPantone}
+                        </span>
+                      </div>
 
-                      <input
-                        type="color"
-                        aria-label={`${label} colour`}
-                        value={value}
-                        onChange={(event) =>
-                          updateDesignColor(
-                            zone as
-                              | "face"
-                              | "neck"
-                              | "accents"
-                              | "text",
-                            event.target.value,
-                          )
-                        }
+                      <div
                         style={{
-                          width: "44px",
-                          height: "44px",
-                          padding: "2px",
-                          border:
-                            "1px solid rgba(0,0,0,.2)",
-                          background: "#ffffff",
-                          cursor: "pointer",
+                          display: "grid",
+                          gridTemplateColumns:
+                            "repeat(5, minmax(0, 1fr))",
+                          gap: "8px",
                         }}
-                      />
-                    </label>
-                  ))}
-                </div>
+                      >
+                        {pantonePalette.map(
+                          (color) => {
+                            const selected =
+                              selectedPantone ===
+                              color.code;
+
+                            return (
+                              <button
+                                key={`${zone}-${color.code}`}
+                                type="button"
+                                title={`${color.label} — ${color.code}`}
+                                aria-label={`${label}: ${color.code}`}
+                                aria-pressed={selected}
+                                onClick={() =>
+                                  updateDesignColor(
+                                    zone as
+                                      | "face"
+                                      | "neck"
+                                      | "accents"
+                                      | "text",
+                                    color.code,
+                                  )
+                                }
+                                style={{
+                                  position:
+                                    "relative",
+                                  height: "44px",
+                                  border: selected
+                                    ? "2px solid #ff8c00"
+                                    : "1px solid rgba(0,0,0,.18)",
+                                  background:
+                                    color.preview,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {selected && (
+                                  <span
+                                    style={{
+                                      position:
+                                        "absolute",
+                                      inset: "4px",
+                                      border:
+                                        "1px solid rgba(255,255,255,.8)",
+                                      pointerEvents:
+                                        "none",
+                                    }}
+                                  />
+                                )}
+                              </button>
+                            );
+                          },
+                        )}
+                      </div>
+                    </div>
+                  ),
+                )}
 
                 <p
                   style={{
-                    marginTop: "12px",
+                    marginTop: "18px",
                     opacity: 0.6,
                   }}
                 >
-                  Your signature uses the Text colour
-                  automatically.
+                  Your signature automatically uses
+                  the selected Text Pantone colour.
                 </p>
               </div>
 
