@@ -16,14 +16,20 @@ const [loading, setLoading] = useState(false);
     setError(null);
 
     try {
-      const response = await fetch(
+      const createUrl = new URL(
         "/apps/dna/configurator/create",
+        window.location.origin,
+      );
+
+      const response = await fetch(
+        createUrl.toString(),
         {
           method: "POST",
           headers: {
             "Content-Type":
               "application/x-www-form-urlencoded",
           },
+          credentials: "same-origin",
           body: new URLSearchParams(),
         },
       );
@@ -36,8 +42,10 @@ const [loading, setLoading] = useState(false);
         );
       }
 
-      window.location.href =
-        `/apps/dna/configurator/${data.build.id}`;
+      window.location.href = new URL(
+        `/apps/dna/configurator/${data.build.id}`,
+        window.location.origin,
+      ).toString();
     } catch (error) {
       setError(
         error instanceof Error
