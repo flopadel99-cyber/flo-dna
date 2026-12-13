@@ -1,4 +1,10 @@
-import { Suspense, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 import type { LoaderFunctionArgs } from "react-router";
 import { useLoaderData } from "react-router";
@@ -6,6 +12,42 @@ import { useLoaderData } from "react-router";
 import FloRacketStage from "../components/configurator/FloRacketStage";
 import prisma from "../db.server";
 import { authenticate } from "../shopify.server";
+
+type SignaturePoint = {
+  x: number;
+  y: number;
+};
+
+type SignatureStroke = SignaturePoint[];
+
+function readSignatureStrokes(
+  value: unknown,
+): SignatureStroke[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .filter(Array.isArray)
+    .map((stroke) =>
+      stroke
+        .filter(
+          (point) =>
+            point &&
+            typeof point === "object" &&
+            typeof (point as SignaturePoint).x ===
+              "number" &&
+            typeof (point as SignaturePoint).y ===
+              "number",
+        )
+        .map((point) => ({
+          x: (point as SignaturePoint).x,
+          y: (point as SignaturePoint).y,
+        })),
+    )
+    .filter((stroke) => stroke.length > 0);
+}
+
 
 export async function loader({
   request,
@@ -205,6 +247,48 @@ export default function FloConfigurator() {
       initialDesignData,
     );
 
+  const initialSignature =
+    initialDesignData.signature &&
+    typeof initialDesignData.signature ===
+      "object" &&
+    !Array.isArray(initialDesignData.signature)
+      ? (initialDesignData.signature as Record<
+          string,
+          unknown
+        >)
+      : {};
+
+  const [signatureStrokes, setSignatureStrokes] =
+    useState<SignatureStroke[]>(
+      readSignatureStrokes(
+        initialSignature.data,
+      ),
+    );
+
+  const signatureCanvasRef =
+    useRef<HTMLCanvasElement | null>(null);
+
+  const signatureDrawingRef =
+    useRef(false);
+
+  const currentSignatureStrokeRef =
+    useRef<SignaturePoint[]>([]);
+
+  const designColors =
+    designData.colors &&
+    typeof designData.colors === "object" &&
+    !Array.isArray(designData.colors)
+      ? (designData.colors as Record<
+          string,
+          unknown
+        >)
+      : {};
+
+  const signaturePreviewColor =
+    typeof designColors.text === "string"
+      ? designColors.text
+      : "#111111";
+
   const [currentStage, setCurrentStage] =
     useState(1);
 
@@ -283,6 +367,226 @@ export default function FloConfigurator() {
 
       return true;
     });
+
+  useEffect(() => {
+    if (currentStage !== 4) {
+      return;
+    }
+
+    const canvas = signatureCanvasRef.current;
+
+    if (!canvas) {
+      return;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+
+    canvas.width = Math.max(
+      1,
+      Math.round(rect.width * dpr),
+    );
+
+    canvas.height = Math.max(
+      1,
+      Math.round(rect.height * dpr),
+    );
+
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      return;
+    }
+
+    context.setTransform(
+      dpr,
+      0,
+      0,
+      dpr,
+      0,
+      0,
+    );
+
+    context.clearRect(
+      0,
+      0,
+      rect.width,
+      rect.height,
+    );
+
+    context.strokeStyle =
+      signaturePreviewColor;
+
+    context.lineWidth = 2.4;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+
+    for (const stroke of signatureStrokes) {
+      if (stroke.length === 0) {
+        continue;
+      }
+
+      context.beginPath();
+
+      stroke.forEach((point, index) => {
+        const x = point.x * rect.width;
+        const y = point.y * rect.height;
+
+        if (index === 0) {
+          context.moveTo(x, y);
+        } else {
+          context.lineTo(x, y);
+        }
+      });
+
+      context.stroke();
+    }
+  }, [
+    currentStage,
+    signatureStrokes,
+    signaturePreviewColor,
+  ]);
+
+  function getSignaturePoint(
+    event: ReactPointerEvent<HTMLCanvasElement>,
+  ): SignaturePoint {
+    const rect =
+      event.currentTarget.getBoundingClientRect();
+
+    return {
+      x: Math.min(
+        1,
+        Math.max(
+          0,
+          (event.clientX - rect.left) /
+            rect.width,
+        ),
+      ),
+      y: Math.min(
+        1,
+        Math.max(
+          0,
+          (event.clientY - rect.top) /
+            rect.height,
+        ),
+      ),
+    };
+  }
+
+  function beginSignature(
+    event: ReactPointerEvent<HTMLCanvasElement>,
+  ) {
+    event.preventDefault();
+
+    signatureDrawingRef.current = true;
+
+    const point = getSignaturePoint(event);
+
+    currentSignatureStrokeRef.current = [
+      point,
+    ];
+
+    event.currentTarget.setPointerCapture(
+      event.pointerId,
+    );
+  }
+
+  function continueSignature(
+    event: ReactPointerEvent<HTMLCanvasElement>,
+  ) {
+    if (!signatureDrawingRef.current) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const canvas = event.currentTarget;
+    const rect = canvas.getBoundingClientRect();
+    const context = canvas.getContext("2d");
+    const stroke =
+      currentSignatureStrokeRef.current;
+    const previous =
+      stroke[stroke.length - 1];
+    const next = getSignaturePoint(event);
+
+    if (context && previous) {
+      context.strokeStyle =
+        signaturePreviewColor;
+      context.lineWidth = 2.4;
+      context.lineCap = "round";
+      context.lineJoin = "round";
+
+      context.beginPath();
+
+      context.moveTo(
+        previous.x * rect.width,
+        previous.y * rect.height,
+      );
+
+      context.lineTo(
+        next.x * rect.width,
+        next.y * rect.height,
+      );
+
+      context.stroke();
+    }
+
+    currentSignatureStrokeRef.current = [
+      ...stroke,
+      next,
+    ];
+  }
+
+  function finishSignature(
+    event?: ReactPointerEvent<HTMLCanvasElement>,
+  ) {
+    if (!signatureDrawingRef.current) {
+      return;
+    }
+
+    signatureDrawingRef.current = false;
+
+    const stroke =
+      currentSignatureStrokeRef.current;
+
+    currentSignatureStrokeRef.current = [];
+
+    if (stroke.length > 1) {
+      setSignatureStrokes((current) => [
+        ...current,
+        stroke,
+      ]);
+    }
+
+    if (
+      event &&
+      event.currentTarget.hasPointerCapture(
+        event.pointerId,
+      )
+    ) {
+      event.currentTarget.releasePointerCapture(
+        event.pointerId,
+      );
+    }
+  }
+
+  function clearSignature() {
+    signatureDrawingRef.current = false;
+    currentSignatureStrokeRef.current = [];
+    setSignatureStrokes([]);
+  }
+
+  function saveSignature() {
+    saveDesignPatch({
+      signature: {
+        enabled:
+          signatureStrokes.length > 0,
+        data: signatureStrokes,
+        placement: "LOWER_RIGHT_FACE",
+        colorSource: "TEXT_COLOR",
+      },
+    });
+  }
 
   function selectOption(
     category: string,
@@ -1458,6 +1762,91 @@ export default function FloConfigurator() {
                   custom FLO racket. It remains consistent regardless
                   of the selected design template or technical build.
                 </p>
+              </div>
+
+              <div className="flo-configurator__look-section">
+                <div className="flo-configurator__look-head">
+                  <span>SIGNATURE</span>
+                  <strong>
+                    {signatureStrokes.length > 0
+                      ? "DRAWN"
+                      : "OPTIONAL"}
+                  </strong>
+                </div>
+
+                <p>
+                  Add your signature directly on screen.
+                  Production placement is fixed to the
+                  lower-right area of the racket face,
+                  above the throat and inside the approved
+                  print zone.
+                </p>
+
+                <div
+                  style={{
+                    marginTop: "18px",
+                    padding: "14px",
+                    border:
+                      "1px solid rgba(0,0,0,.18)",
+                    background: "#f7f7f4",
+                  }}
+                >
+                  <canvas
+                    ref={signatureCanvasRef}
+                    aria-label="Draw your signature"
+                    onPointerDown={beginSignature}
+                    onPointerMove={continueSignature}
+                    onPointerUp={finishSignature}
+                    onPointerCancel={finishSignature}
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      height: "150px",
+                      cursor: "crosshair",
+                      touchAction: "none",
+                      background: "#ffffff",
+                      border:
+                        "1px dashed rgba(0,0,0,.25)",
+                    }}
+                  />
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                      marginTop: "12px",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="flo-configurator__choice"
+                      onClick={clearSignature}
+                    >
+                      CLEAR
+                    </button>
+
+                    <button
+                      type="button"
+                      className="flo-configurator__choice flo-configurator__choice--selected"
+                      onClick={saveSignature}
+                    >
+                      SAVE SIGNATURE
+                    </button>
+                  </div>
+
+                  <small
+                    style={{
+                      display: "block",
+                      marginTop: "10px",
+                      opacity: 0.6,
+                    }}
+                  >
+                    Signature colour follows your
+                    selected Text Colour. Placement:
+                    lower-right face.
+                  </small>
+                </div>
               </div>
 
               <div className="flo-configurator__look-summary">
