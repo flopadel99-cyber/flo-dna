@@ -27,7 +27,14 @@ const options = [
 
   // TEXTURES
   { code: "texture_smooth", category: "TEXTURE", name: "Smooth", displayOrder: 10 },
-  { code: "texture_3dx_spin", category: "TEXTURE", name: "3DX Spin", displayOrder: 20 },
+  { code: "texture_diamond_flow", category: "TEXTURE", name: "Diamond Flow", displayOrder: 20 },
+  { code: "texture_wave", category: "TEXTURE", name: "Wave", displayOrder: 30 },
+  { code: "texture_bolt", category: "TEXTURE", name: "Bolt", displayOrder: 40 },
+  { code: "texture_micro_dot", category: "TEXTURE", name: "Micro Dot", displayOrder: 50 },
+  { code: "texture_scribble", category: "TEXTURE", name: "Scribble", displayOrder: 60 },
+  { code: "texture_x_weave", category: "TEXTURE", name: "X Weave", displayOrder: 70 },
+  { code: "texture_diamond_flow_dense", category: "TEXTURE", name: "Diamond Flow Dense", displayOrder: 80 },
+
 
   // HOLE PATTERNS
   { code: "holes_1", category: "HOLES", name: "1", displayOrder: 10 },
