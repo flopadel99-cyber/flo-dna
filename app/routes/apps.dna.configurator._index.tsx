@@ -21,9 +21,10 @@ const [loading, setLoading] = useState(false);
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
+            "Content-Type":
+              "application/x-www-form-urlencoded",
           },
-          body: JSON.stringify({}),
+          body: new URLSearchParams(),
         },
       );
 
