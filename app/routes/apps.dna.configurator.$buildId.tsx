@@ -105,6 +105,7 @@ export async function loader({
       balance: build.balance,
       handle: build.handle,
       finish: build.finish,
+      designData: build.designData,
     },
 
     dnaRecommendation: build.sourceRecommendation
@@ -186,6 +187,23 @@ export default function FloConfigurator() {
   const [handle, setHandle] = useState(
     build.handle,
   );
+
+  const initialDesignData =
+    build.designData &&
+    typeof build.designData === "object" &&
+    !Array.isArray(build.designData)
+      ? (build.designData as Record<string, unknown>)
+      : {};
+
+  const [designData, setDesignData] =
+    useState<Record<string, unknown>>(
+      initialDesignData,
+    );
+
+  const designDataRef =
+    useRef<Record<string, unknown>>(
+      initialDesignData,
+    );
 
   const [currentStage, setCurrentStage] =
     useState(1);
@@ -449,6 +467,147 @@ export default function FloConfigurator() {
             error instanceof Error
               ? error.message
               : "Your racket could not be saved.",
+          );
+        }
+      });
+  }
+
+  function saveDesignPatch(
+    patch: Record<string, unknown>,
+  ) {
+    const current = designDataRef.current;
+
+    const currentColors =
+      current.colors &&
+      typeof current.colors === "object" &&
+      !Array.isArray(current.colors)
+        ? (current.colors as Record<string, unknown>)
+        : {};
+
+    const patchColors =
+      patch.colors &&
+      typeof patch.colors === "object" &&
+      !Array.isArray(patch.colors)
+        ? (patch.colors as Record<string, unknown>)
+        : {};
+
+    const currentSignature =
+      current.signature &&
+      typeof current.signature === "object" &&
+      !Array.isArray(current.signature)
+        ? (current.signature as Record<string, unknown>)
+        : {};
+
+    const patchSignature =
+      patch.signature &&
+      typeof patch.signature === "object" &&
+      !Array.isArray(patch.signature)
+        ? (patch.signature as Record<string, unknown>)
+        : {};
+
+    const nextDesign = {
+      ...current,
+      ...patch,
+      colors: {
+        ...currentColors,
+        ...patchColors,
+      },
+      signature: {
+        ...currentSignature,
+        ...patchSignature,
+      },
+    };
+
+    designDataRef.current = nextDesign;
+    setDesignData(nextDesign);
+
+    const sequence =
+      ++saveSequenceRef.current;
+
+    setSaveState("saving");
+    setSaveError(null);
+
+    const saveTask = saveQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        const updateUrl = new URL(
+          `/apps/dna/configurator/${build.id}/update`,
+          window.location.origin,
+        );
+
+        const proxyParams =
+          new URLSearchParams(
+            window.location.search,
+          );
+
+        proxyParams.forEach((value, key) => {
+          updateUrl.searchParams.set(
+            key,
+            value,
+          );
+        });
+
+        const body = new URLSearchParams();
+
+        body.set(
+          "designData",
+          JSON.stringify(patch),
+        );
+
+        const response = await fetch(
+          updateUrl.toString(),
+          {
+            method: "POST",
+            headers: {
+              "Content-Type":
+                "application/x-www-form-urlencoded",
+            },
+            credentials: "same-origin",
+            body,
+          },
+        );
+
+        const result = JSON.parse(
+          await response.text(),
+        ) as {
+          ok?: boolean;
+          error?: string;
+        };
+
+        if (
+          !response.ok ||
+          result.ok !== true
+        ) {
+          throw new Error(
+            result.error ||
+              "Your design could not be saved.",
+          );
+        }
+      });
+
+    saveQueueRef.current = saveTask.catch(
+      () => undefined,
+    );
+
+    void saveTask
+      .then(() => {
+        if (
+          sequence ===
+          saveSequenceRef.current
+        ) {
+          setSaveState("saved");
+        }
+      })
+      .catch((error) => {
+        if (
+          sequence ===
+          saveSequenceRef.current
+        ) {
+          setSaveState("error");
+          setSaveError(
+            error instanceof Error
+              ? error.message
+              : "Your design could not be saved.",
           );
         }
       });
