@@ -990,293 +990,150 @@ export default function FloConfigurator() {
                 FEEL
               </p>
 
-              <h2>HOW IT PLAYS.</h2>
+              <h2>YOUR FEEL.</h2>
 
               <p className="flo-configurator__intro">
-                Adjust the sensations you want on
-                court. FLO translates each choice
-                directly into the technical build,
-                so FEEL and BUILD always stay
-                connected.
+                Your racket's feel comes from the construction you have
+                selected. This is an expected feel profile based on those
+                choices, rather than a separate playability setting.
               </p>
 
               <div className="flo-configurator__feel-controls">
+
                 <div className="flo-configurator__feel-control">
                   <div className="flo-configurator__feel-head">
                     <div>
-                      <span>RESPONSE</span>
-                      <strong>
-                        {foam === "Soft EVA"
-                          ? "MORE ASSIST"
-                          : foam === "Medium EVA"
-                            ? "BALANCED"
-                            : foam === "Hard EVA"
-                              ? "MORE CONTROL"
-                              : "CUSTOM"}
-                      </strong>
+                      <span>CORE RESPONSE</span>
+                      <strong>{foam || "NOT SELECTED"}</strong>
                     </div>
-
                     <p>
-                      Changes foam firmness, rebound,
-                      comfort and control.
+                      {foam === "Soft EVA"
+                        ? "A softer and more forgiving contact with more rebound assistance."
+                        : foam === "Medium EVA"
+                          ? "A middle-ground response between softness, rebound and firmness."
+                          : foam === "Hard EVA"
+                            ? "A firmer and more direct contact with less deformation on impact."
+                            : foam === "Soft–Hard–Soft"
+                              ? "A layered response designed to combine a softer initial contact with added support underneath."
+                              : foam === "Hard–Soft–Hard"
+                                ? "A layered, firmer construction with a softer internal layer moderating the response."
+                                : "Select a foam construction to define the core response."}
                     </p>
                   </div>
+                </div>
 
-                  <div className="flo-configurator__feel-options">
-                    {[
-                      ["MORE ASSIST", "Soft EVA"],
-                      ["BALANCED", "Medium EVA"],
-                      ["MORE CONTROL", "Hard EVA"],
-                    ].map(([label, value]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className={
-                          foam === value
-                            ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
-                            : "flo-configurator__feel-option"
-                        }
-                        onClick={() =>
-                          selectOption("FOAM", value)
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
+                <div className="flo-configurator__feel-control">
+                  <div className="flo-configurator__feel-head">
+                    <div>
+                      <span>FACE RESPONSE</span>
+                      <strong>{surface || "NOT SELECTED"}</strong>
+                    </div>
+                    <p>
+                      {surface === "Fibreglass"
+                        ? "A more elastic face with a softer sensation at contact."
+                        : surface === "50/50 Carbon"
+                          ? "A blended face intended to sit between fibreglass elasticity and a more direct carbon response."
+                          : surface === "3K Carbon"
+                            ? "A carbon face with a relatively responsive and direct sensation."
+                            : surface === "12K Carbon"
+                              ? "A firmer carbon-face response with a more defined sensation at impact."
+                              : surface === "18K Carbon"
+                                ? "A firm and direct carbon-face sensation."
+                                : surface === "24K Carbon"
+                                  ? "A dense, firm face response intended to feel direct on contact."
+                                  : surface === "Forged Carbon"
+                                    ? "A distinctive carbon construction with a solid, direct face sensation."
+                                    : "Select a surface to define the face response."}
+                    </p>
                   </div>
-
-                  <small>
-                    Soft EVA adds rebound, forgiveness,
-                    power assistance and comfort.
-                    Hard EVA increases firmness,
-                    stability and control.
-                  </small>
                 </div>
 
                 <div className="flo-configurator__feel-control">
                   <div className="flo-configurator__feel-head">
                     <div>
                       <span>HANDLING</span>
-                      <strong>
-                        {weight === "345–355 g"
-                          ? "FASTER"
-                          : weight === "355–365 g"
-                            ? "BALANCED"
-                            : weight === "365–375 g"
-                              ? "MORE PLANTED"
-                              : "CUSTOM"}
-                      </strong>
+                      <strong>{weight || "NOT SELECTED"}</strong>
                     </div>
-
                     <p>
-                      Changes the production weight
-                      direction and manoeuvrability.
+                      {weight === "345–355 g"
+                        ? "The lightest range should feel quicker and easier to move through the swing."
+                        : weight === "355–365 g"
+                          ? "The middle range should give a more neutral balance between manoeuvrability and substance."
+                          : weight === "365–375 g"
+                            ? "The heavier range should feel more substantial and planted through the swing."
+                            : "Select a weight range to define the handling direction."}
                     </p>
                   </div>
-
-                  <div className="flo-configurator__feel-options">
-                    {[
-                      ["FASTER", "345–355 g"],
-                      ["BALANCED", "355–365 g"],
-                      ["MORE PLANTED", "365–375 g"],
-                    ].map(([label, value]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className={
-                          weight === value
-                            ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
-                            : "flo-configurator__feel-option"
-                        }
-                        onClick={() =>
-                          selectOption("WEIGHT", value)
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <small>
-                    The light range gives the highest
-                    manoeuvrability. The middle range
-                    is neutral, while the heavier
-                    range reduces manoeuvrability.
-                  </small>
                 </div>
 
                 <div className="flo-configurator__feel-control">
                   <div className="flo-configurator__feel-head">
                     <div>
-                      <span>FACE FLEX</span>
+                      <span>FACE STRUCTURE</span>
                       <strong>
-                        {holes === "12"
-                          ? "FIRMER"
-                          : holes === "36"
-                            ? "BALANCED"
-                            : holes === "48"
-                              ? "MORE FLEX"
-                              : "CUSTOM"}
+                        {holes ? `${holes} HOLES` : "NOT SELECTED"}
                       </strong>
                     </div>
-
                     <p>
-                      Changes face stiffness through
-                      the hole pattern.
+                      {holes === "1"
+                        ? "A very low-hole construction that keeps more material in the face and produces the firmest structural direction."
+                        : holes === "12"
+                          ? "A low-hole pattern that keeps the face comparatively firm."
+                          : holes === "24"
+                            ? "A moderately low-hole construction with more face material retained."
+                            : holes === "36"
+                              ? "The FLO baseline hole pattern, giving a more neutral structural response."
+                              : holes === "48"
+                                ? "A higher-hole construction that allows more flexibility through the face."
+                                : holes === "53"
+                                  ? "The highest-hole option, giving the most flexible structural direction in the current range."
+                                  : "Select a hole pattern to define the face structure."}
                     </p>
                   </div>
-
-                  <div className="flo-configurator__feel-options">
-                    {[
-                      ["FIRMER", "12"],
-                      ["BALANCED", "36"],
-                      ["MORE FLEX", "48"],
-                    ].map(([label, value]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className={
-                          holes === value
-                            ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
-                            : "flo-configurator__feel-option"
-                        }
-                        onClick={() =>
-                          selectOption("HOLES", value)
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <small>
-                    Fewer holes increase face
-                    stiffness. 36 is the FLO
-                    baseline, while higher hole
-                    counts make the face more
-                    flexible.
-                  </small>
                 </div>
 
                 <div className="flo-configurator__feel-control">
                   <div className="flo-configurator__feel-head">
                     <div>
-                      <span>INTERNAL FEEL</span>
+                      <span>INTERNAL TECHNOLOGY</span>
                       <strong>
-                        {internalTechnology ||
-                          "STANDARD"}
+                        {internalTechnology || "STANDARD"}
                       </strong>
                     </div>
-
                     <p>
-                      Select the internal FLO
-                      technology that best matches
-                      the sensation you want.
+                      {internalTechnology === "FLO Core"
+                        ? "FLO Core is intended to make the effective response around the central hitting area more forgiving."
+                        : internalTechnology === "FLO Air"
+                          ? "FLO Air changes the internal construction with an output-led response direction."
+                          : internalTechnology === "FLO Shock"
+                            ? "FLO Shock is intended to soften the transmitted sensation and add comfort."
+                            : "Standard keeps the internal construction neutral without an additional FLO technology layer."}
                     </p>
                   </div>
-
-                  <div className="flo-configurator__feel-options flo-configurator__feel-options--four">
-                    {[
-                      ["NEUTRAL", "Standard"],
-                      ["SWEET SPOT", "FLO Core"],
-                      ["OUTPUT", "FLO Air"],
-                      ["COMFORT", "FLO Shock"],
-                    ].map(([label, value]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className={
-                          internalTechnology === value
-                            ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
-                            : "flo-configurator__feel-option"
-                        }
-                        onClick={() =>
-                          selectOption(
-                            "INTERNAL",
-                            value,
-                          )
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <small>
-                    FLO Core widens forgiveness,
-                    FLO Air is output-led, FLO Shock
-                    adds comfort, and Standard stays
-                    neutral.
-                  </small>
                 </div>
 
                 <div className="flo-configurator__feel-control">
                   <div className="flo-configurator__feel-head">
                     <div>
-                      <span>SPIN SUPPORT</span>
+                      <span>SURFACE FEEL</span>
                       <strong>
-                        {texture === "3DX Spin"
-                          ? "ENHANCED"
-                          : "NEUTRAL"}
+                        {[finish, texture]
+                          .filter(Boolean)
+                          .join(" + ") || "NOT SELECTED"}
                       </strong>
                     </div>
-
                     <p>
-                      Adds or removes the FLO 3DX
-                      spin-support texture.
+                      {finish === "Sanded"
+                        ? "The sanded finish adds surface roughness. A separate 3D pattern is not used with this finish."
+                        : texture && texture !== "Smooth"
+                          ? `${finish || "The selected finish"} is combined with ${texture} to add a raised surface texture.`
+                          : finish
+                            ? `${finish} keeps the surface treatment clean without an additional raised 3D pattern.`
+                            : "Select a finish and texture to define the final surface sensation."}
                     </p>
                   </div>
-
-                  <div className="flo-configurator__feel-options">
-                    {optionsFor("TEXTURE").map(
-                      (option) => (
-                        <button
-                          key={option.id}
-                          type="button"
-                          className={
-                            texture === option.name
-                              ? "flo-configurator__feel-option flo-configurator__feel-option--selected"
-                              : "flo-configurator__feel-option"
-                          }
-                          onClick={() =>
-                            selectOption(
-                              "TEXTURE",
-                              option.name,
-                            )
-                          }
-                        >
-                          {option.name === "3DX Spin"
-                            ? "ENHANCED"
-                            : "NEUTRAL"}
-                        </button>
-                      ),
-                    )}
-                  </div>
-
-                  <small>
-                    3DX Spin adds spin support.
-                    {finish === "Sanded"
-                      ? " 3D texture is unavailable with the Sanded finish."
-                      : " Smooth remains neutral."}
-                  </small>
                 </div>
-              </div>
 
-              <div
-                className={
-                  dnaChangeCount > 0
-                    ? "flo-configurator__dna-status flo-configurator__dna-status--changed"
-                    : "flo-configurator__dna-status"
-                }
-              >
-                <span>DNA</span>
-                <strong>
-                  {dnaChangeCount === 0
-                    ? "DNA BUILD UNCHANGED"
-                    : dnaChangeCount === 1
-                      ? "1 CHANGE FROM YOUR DNA"
-                      : `${dnaChangeCount} CHANGES FROM YOUR DNA`}
-                </strong>
               </div>
             </section>
           )}
