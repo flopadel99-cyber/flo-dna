@@ -79,7 +79,7 @@ export default function FloRacketStage({
 
         <group
           rotation={[0.08, -0.18, -0.03]}
-          scale={0.085}
+          scale={0.009}
         >
           <V400Racket modelUrl={modelUrl} />
         </group>
@@ -95,9 +95,12 @@ export default function FloRacketStage({
         <OrbitControls
           makeDefault
           enablePan={false}
-          enableZoom={false}
+          enableZoom
+          enableRotate
           enableDamping
           dampingFactor={0.07}
+          minDistance={7.5}
+          maxDistance={12}
           minPolarAngle={0.55}
           maxPolarAngle={2.55}
           rotateSpeed={0.65}
