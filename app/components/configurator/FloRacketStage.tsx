@@ -12,10 +12,15 @@ type FloRacketStageProps = {
   surface?: string | null;
   finish?: string | null;
   texture?: string | null;
+  modelUrl: string;
 };
 
-function V400Racket() {
-  const { scene } = useGLTF("/models/v400.glb");
+function V400Racket({
+  modelUrl,
+}: {
+  modelUrl: string;
+}) {
+  const { scene } = useGLTF(modelUrl);
 
   const model = useMemo(
     () => scene.clone(true) as Group,
@@ -29,12 +34,11 @@ function V400Racket() {
   );
 }
 
-useGLTF.preload("/models/v400.glb");
-
 export default function FloRacketStage({
   surface,
   finish,
   texture,
+  modelUrl,
 }: FloRacketStageProps) {
   void surface;
   void finish;
@@ -77,7 +81,7 @@ export default function FloRacketStage({
           rotation={[0.08, -0.18, -0.03]}
           scale={0.085}
         >
-          <V400Racket />
+          <V400Racket modelUrl={modelUrl} />
         </group>
 
         <ContactShadows

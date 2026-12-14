@@ -129,6 +129,7 @@ export async function loader({
     });
 
   return {
+    appUrl: process.env.SHOPIFY_APP_URL ?? "",
     build: {
       id: build.id,
       buildCode: build.buildCode,
@@ -191,6 +192,7 @@ export async function loader({
 
 export default function FloConfigurator() {
   const {
+    appUrl,
     build,
     options,
     dnaRecommendation,
@@ -1337,6 +1339,7 @@ export default function FloConfigurator() {
               surface={surface}
               finish={finish}
               texture={texture}
+              modelUrl={`${appUrl}/models/v400.glb`}
             />
           </Suspense>
 
